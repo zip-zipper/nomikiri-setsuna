@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>呑み切り雪奈</title>
+<meta name="description" content="雪奈の晩酌をメイドたちが止める、刹那の見斬り風リアクションゲーム">
+<meta name="theme-color" content="#2b1710">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="呑み切り雪奈">
+<link rel="preload" as="image" href="assets/title_v3.jpg">
+<link rel="preload" as="image" href="assets/background.jpg">
+<link rel="preload" as="image" href="assets/exclamation.png">
+<style>
+  :root{
+    color-scheme: light;
+    --ink:#4a2c20;
+    --wine:#7a1f3d;
+    --gold:#c98a2d;
+    --cream:#fff6e8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Noto Sans JP",sans-serif;
+    background:#2b1710;
+    display:flex;align-items:center;justify-content:center;
+    height:100vh;height:100dvh;
+    /* ノッチ・ホームインジケーター・ホスト側の下部バーで
+       ステージやボタンが隠れないよう、セーフエリアの内側に収める */
+    --safe-t:env(safe-area-inset-top,0px);
+    --safe-r:env(safe-area-inset-right,0px);
+    --safe-l:env(safe-area-inset-left,0px);
+    --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    padding:var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+    overflow:hidden;overscroll-behavior:none;
+    user-select:none;-webkit-user-select:none;
+    touch-action:manipulation;
+  }
+  body::before{
+    content:"";position:fixed;inset:-40px;z-index:0;pointer-events:none;
+    background:url(assets/background.jpg) center/cover no-repeat;
+    filter:blur(24px) brightness(.45) saturate(1.1);
+  }
+  #stage{
+    position:relative;flex:none;z-index:1;
+    /* 縦向き・16:9より縦長では従来通り16:9ステージを中央に置く。
+       幅と高さの両方をdvw/dvh基準で決めることで、モバイルブラウザの
+       バーの出入りや回転でも比率が崩れたりはみ出したりしない */
+    width:min(100%,177.78vh);
+    width:min(100%,calc((100dvh - var(--safe-t) - var(--safe-b)) * 16 / 9));
+    height:min(100%,56.25vw);
+    height:min(100%,calc((100dvw - var(--safe-l) - var(--safe-r)) * 9 / 16));
+    aspect-ratio:16/9;
+    overflow:hidden;
+    cursor:pointer;touch-action:none;
+    container-type:size;
+    background:#3a2013 url(assets/background.jpg) center/cover no-repeat;
+  }
+  /* スマホ横向き(16:9より横長)ではステージをセーフエリアいっぱいに
+     広げて全画面で遊べるようにする。内部レイアウトはcqw/cqh基準なので
+     回転・リサイズにそのまま追従する */
+  @media (orientation:landscape) and (min-aspect-ratio:16/9){
+    #stage{width:100%;height:100%;aspect-ratio:auto}
+  }
+  /* 回転ボタンでステージを90度回した状態(縦向き画面用)。
+     スマホ側が縦向き固定でも、端末を横に倒せば横長で遊べる。
+     回転後の外接矩形(高さ×幅)がセーフエリア内に収まる最大の
+     16:9にし、内部レイアウトはcqw/cqh基準のまま追従する。
+     横向き実画面ではこの指定が効かず従来通りの表示になるので、
+     回転状態のまま端末を横にしても二重に回らない */
+  @media (orientation:portrait){
+    body.rotated #stage{
+      width:min(100vh,177.78vw);
+      width:min(calc(100dvh - var(--safe-t) - var(--safe-b)),
+                calc((100dvw - var(--safe-l) - var(--safe-r)) * 16 / 9));
+      height:min(100vw,56.25vh);
+      height:min(calc(100dvw - var(--safe-l) - var(--safe-r)),
+                 calc((100dvh - var(--safe-t) - var(--safe-b)) * 9 / 16));
+      transform:rotate(90deg);
+    }
+  }
+  #stage::after{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(rgba(24,10,4,.14), rgba(24,10,4,0) 34%, rgba(24,10,4,0) 72%, rgba(24,10,4,.22));
+  }
+
+  .actor{
+    position:absolute;left:0;bottom:7cqh;z-index:3;pointer-events:none;
+    transform:translateX(var(--x,0));transition:transform .45s ease;
+  }
+  .actor img{
+    display:block;height:54cqh;width:auto;max-width:min(40cqw,71.1cqh);
+    object-fit:contain;object-position:bottom center;
+    filter:drop-shadow(0 1.2cqh .8cqh rgba(40,18,4,.45));
+    transition:transform .045s cubic-bezier(.15,.9,.25,1);
+  }
+  #yukina{--x:5cqw}
+  #opponent{--x:calc(95cqw - 100%)}
+  #yukina.swapped{--x:calc(95cqw - 100%)}
+  #opponent.swapped{--x:5cqw}
+  .actor.noTrans,.actor.noTrans img{transition:none}
+  #yukina.lunge img{transform:translateX(min(13cqw,23.1cqh))}
+  #opponent.lunge img{transform:translateX(calc(min(13cqw,23.1cqh) * -1))}
+  .actor.result img{height:60cqh;max-width:min(44cqw,78.2cqh)}
+  /* 雪奈の倒れポーズは素材(480×306)が他の倒れ(約463×240〜270)より
+     背が高く大きく見えるため、表示幅を約0.87倍にして
+     他の倒れポーズと高さが揃って見えるようにする(底辺揃えは維持) */
+  #yukina.fallPose img{max-width:min(38.3cqw,68.1cqh)}
+  .actor.bob img{animation:bob 1.6s ease-in-out infinite}
+  @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4cqh)}}
+  #drink{
+    position:absolute;left:50%;bottom:7cqh;transform:translateX(-50%);z-index:2;pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  #drink img{display:block;height:24cqh;width:auto;filter:drop-shadow(0 1cqh .7cqh rgba(40,18,4,.5))}
+  #drink.gone{opacity:0;transform:translateX(-50%) translateY(-4cqh) scale(.7)}
+  /* 雪歩勝利時はウイスキーを勝利ポーズ(#winPose z-index:5)より手前に出す */
+  #drink.front{z-index:6}
+  #shadowL,#shadowR{position:absolute;bottom:6.2cqh;width:min(22cqw,39.1cqh);height:4cqh;border-radius:50%;background:rgba(30,14,4,.35);z-index:2;pointer-events:none}
+  #shadowL{left:min(9cqw,16cqh)}#shadowR{right:min(9cqw,16cqh)}
+
+  /* 雪歩勝利ポーズも通常の勝利ポーズと同じ右側に置く
+     (右端95cqw・底辺7cqh。通常時は#yukina.swappedの右端が95cqw) */
+  #winPose{
+    position:absolute;inset:0;z-index:5;display:none;align-items:flex-end;justify-content:flex-end;
+    pointer-events:none;padding-bottom:7cqh;padding-right:5cqw;
+  }
+  #winPose.show{display:flex}
+  #winPose .poseWrap{position:relative;animation:pop .45s ease}
+  /* 雪歩勝利ポーズも他の勝利ポーズ(.actor.result img)と同じ高さ60cqhで表示し、
+     キャラ自体の大きさを揃える(2人+吹き出しの分、横幅は広くなる) */
+  #winPose img{display:block;height:60cqh;width:auto;max-width:min(70cqw,124.4cqh);object-fit:contain;filter:drop-shadow(0 1.4cqh 1cqh rgba(40,18,4,.5))}
+  @keyframes pop{0%{transform:scale(.8) translateY(3cqh);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
+  .heart{position:absolute;font-size:6cqh;color:#ff6b9d;z-index:25;pointer-events:none;animation:floatUp 1.6s ease-out forwards;text-shadow:0 .3cqh .6cqh rgba(122,31,61,.4)}
+  @keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translateY(-26cqh) scale(1.15) rotate(10deg);opacity:0}}
+
+  #hud{
+    position:absolute;top:0;left:0;right:0;z-index:30;
+    display:flex;justify-content:flex-end;align-items:flex-start;
+    padding:2.2cqh 2.4cqw;pointer-events:none;
+    transition:opacity .35s ease, visibility .35s ease;
+  }
+  #hud.uiHidden{opacity:0;visibility:hidden;transition:none}
+  /* 音量ボタンは左上、お手つき表示は右上 */
+  #hudRight{display:flex;align-items:center;gap:1.6cqw;width:100%;flex-direction:row-reverse;justify-content:space-between}
+  #foulBox{
+    background:rgba(74,44,32,.82);color:#ffe9d2;border-radius:2cqh;
+    padding:1cqh 2.2cqw;font-size:3.4cqh;font-weight:700;min-height:36px;
+    display:flex;align-items:center;gap:1cqw;
+  }
+  #foulBox .dot{width:2.6cqh;height:2.6cqh;border-radius:50%;background:rgba(255,233,210,.3);display:inline-block}
+  #foulBox .dot.on{background:#ff5252;box-shadow:0 0 1.2cqh #ff5252}
+  #muteBtn{
+    pointer-events:auto;min-width:44px;min-height:44px;width:9cqh;height:9cqh;border-radius:50%;
+    border:.45cqh solid rgba(255,246,232,.9);background:rgba(74,44,32,.82);color:#ffe9d2;
+    font-size:4.6cqh;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+
+  #banner{
+    position:absolute;top:15cqh;left:50%;transform:translateX(-50%);z-index:8;
+    background:rgba(255,246,232,.94);color:var(--ink);
+    border:.5cqh solid var(--wine);border-radius:2.4cqh;
+    padding:1.6cqh 4cqw;font-size:4.6cqh;font-weight:800;text-align:center;
+    box-shadow:0 1cqh 2cqh rgba(60,30,10,.35);white-space:nowrap;
+    opacity:0;transition:opacity .2s ease;pointer-events:none;max-width:94cqw;
+  }
+  #banner.show{opacity:1}
+  #banner small{display:block;font-size:3.2cqh;font-weight:700;color:var(--wine);margin-top:.4cqh}
+  #signal{
+    position:absolute;left:50%;top:48%;width:min(62cqw,110.2cqh);z-index:9;pointer-events:none;
+    opacity:0;transform:translate(-50%,-50%) scale(.5) rotate(-3deg);
+  }
+  #signal img{display:block;width:100%;height:auto;filter:drop-shadow(0 1.6cqh 1.2cqh rgba(60,20,5,.45))}
+  #signal.show{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0deg);transition:opacity .05s ease-out,transform .14s cubic-bezier(.2,1.6,.4,1)}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:12;pointer-events:none}
+
+  .overlay{position:absolute;inset:0;z-index:20;display:none}
+  .overlay.show{display:block}
+  .btn{
+    pointer-events:auto;cursor:pointer;border:none;
+    font-family:inherit;font-weight:900;color:#fff;
+    background:linear-gradient(#a52a52,#7a1f3d);
+    border:.55cqh solid #ffe9d2;border-radius:3cqh;
+    padding:2cqh min(5cqw,8.9cqh);font-size:5cqh;min-height:48px;white-space:nowrap;
+    box-shadow:0 1.2cqh 0 #4d1024,0 2cqh 3cqh rgba(60,20,10,.4);
+    transition:transform .08s ease, box-shadow .08s ease;
+  }
+  .btn:active{transform:translateY(1cqh);box-shadow:0 .3cqh 0 #4d1024}
+  .btn.sub{background:linear-gradient(#8a6a4a,#6b4c2e);box-shadow:0 1.2cqh 0 #42301c,0 2cqh 3cqh rgba(60,20,10,.4);font-size:4.2cqh}
+  /* 獲得したお酒が無くて再挑戦できないときのグレーアウト */
+  .btn:disabled{
+    filter:grayscale(.9);opacity:.5;cursor:default;
+    box-shadow:0 .6cqh 0 #4d1024,0 1cqh 2cqh rgba(60,20,10,.3);
+  }
+  .btn:disabled:active{transform:none;box-shadow:0 .6cqh 0 #4d1024}
+
+  /* 負け画面の下に並ぶ、獲得したお酒(=コンティニュー回数) */
+  #ownedDrinks{
+    position:absolute;left:50%;bottom:2.5cqh;transform:translateX(-50%);z-index:14;
+    display:none;align-items:flex-end;gap:2.2cqw;pointer-events:none;
+    background:rgba(43,23,16,.55);border:.45cqh solid rgba(255,233,210,.75);
+    border-radius:3cqh;padding:1.4cqh 3cqw;
+  }
+  #ownedDrinks.show{display:flex}
+  #ownedDrinks img{
+    display:block;height:12cqh;width:auto;max-width:min(15cqw,26.7cqh);object-fit:contain;
+    filter:drop-shadow(0 .8cqh .6cqh rgba(40,18,4,.5));
+    transition:filter .35s ease,opacity .35s ease,transform .35s ease;
+  }
+  /* 使用済みのお酒は消さずにグレー表示で残す
+     (再挑戦を押した瞬間のグレー化演出もこの見た目) */
+  #ownedDrinks img.used{
+    filter:grayscale(1) brightness(.55) drop-shadow(0 .8cqh .6cqh rgba(40,18,4,.5));
+    opacity:.45;transform:translateY(.6cqh) scale(.92);
+  }
+  /* スコア画面では抱きしめ画像の下(画面左下)に同じ列を出す。
+     クリア画面のオーバーレイ(z-index:20)より前に出すため21にする */
+  #ownedDrinks.onClear{
+    left:25.5cqw;bottom:2.5cqh;z-index:21;
+    gap:1.6cqw;padding:1.2cqh 2.2cqw;
+  }
+  #ownedDrinks.onClear img{height:10cqh}
+  /* ノーコンティニュークリア時は列の下にパーフェクトボタンを
+     置くため、列を少し小さくして上に寄せる */
+  #ownedDrinks.onClear.withCongrats{bottom:16.2cqh}
+  #ownedDrinks.onClear.withCongrats img{height:9cqh}
+
+  #title{background:#2b1710}
+  #titleImg{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:cover;object-position:center;display:block;
+  }
+  /* 画像内、下部中央バナーの PRESS START(横36〜62%・縦87〜93%)に
+     重ねる点滅グロー。screen合成で文字自体が明滅して見える */
+  #pressGlow{
+    position:absolute;left:28cqw;top:84cqh;width:46cqw;height:13cqh;
+    border-radius:999px;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(ellipse at center, rgba(255,226,150,.85), rgba(255,200,90,.35) 55%, rgba(255,200,90,0) 75%);
+    animation:pressPulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pressPulse{0%,100%{opacity:.05}50%{opacity:1}}
+  /* タイトル文字「雪奈呑み切り！」(横7〜55%・縦7〜30%あたり)に重ねる
+     ほんのり脈動する発光。screen合成で白フチ・金フチがふわっと光り、
+     静止画に見えなくなる程度の控えめな強さに留める */
+  #titleGlow{
+    position:absolute;left:3.5cqw;top:3.7cqh;width:54cqw;height:30cqh;
+    border-radius:999px;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(ellipse at center, rgba(255,224,150,.5), rgba(255,190,110,.22) 55%, rgba(255,190,110,0) 78%);
+    animation:titleGlowPulse 2.8s ease-in-out infinite;
+  }
+  @keyframes titleGlowPulse{0%,100%{opacity:.18;transform:scale(.985)}50%{opacity:.8;transform:scale(1.015)}}
+  /* 回転ボタンはタイトル画面の右下隅にだけ出す(タイトルを離れると
+     オーバーレイごと消える)。ステージ内にあるので回転にも追従し、
+     回転後も同じ隅でもう一度押して戻せる。PRESS STARTのグロー
+     (横28〜74%)やタイトル文字(左上)とは重ならない。
+     見た目は音量ボタンと揃える */
+  #rotateBtn{
+    position:absolute;bottom:2.2cqh;right:2.4cqw;z-index:2;
+    pointer-events:auto;min-width:44px;min-height:44px;width:9cqh;height:9cqh;border-radius:50%;
+    border:.45cqh solid rgba(255,246,232,.9);background:rgba(74,44,32,.82);color:#ffe9d2;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+  }
+  #rotateBtn svg{width:58%;height:58%;display:block}
+
+  #howto{background:rgba(30,12,6,.48)}
+  #howtoCard{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(94cqw,167.1cqh);max-height:94cqh;text-align:center;
+    background:rgba(255,246,232,.97);border:.7cqh solid var(--gold);border-radius:4cqh;
+    padding:3.4cqh min(2.5cqw,4.4cqh) 3.2cqh;box-shadow:0 2.4cqh 5cqh rgba(40,15,5,.55);
+  }
+  #howto.show #howtoCard{animation:howtoIn .35s ease}
+  @keyframes howtoIn{0%{opacity:0;transform:translate(-50%,-46%) scale(.96)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  #howtoCard h2{font-size:7cqh;color:var(--wine);text-shadow:.3cqh .3cqh 0 #f3c48d;letter-spacing:.08em}
+  .howtoIntro{
+    font-size:4.4cqh;font-weight:800;line-height:1.65;color:var(--ink);
+    margin:1.8cqh 0 2.4cqh;
+  }
+  .howtoRules{
+    list-style:none;text-align:left;width:fit-content;max-width:100%;
+    margin:0 auto;font-size:4.8cqh;font-weight:700;line-height:1.55;color:var(--ink);
+  }
+  .howtoRules li{padding:.5cqh 0 .5cqh 5.4cqh;position:relative}
+  .howtoRules li::before{
+    content:"";position:absolute;left:.7cqh;top:2.3cqh;
+    width:2.6cqh;height:2.6cqh;border-radius:50%;
+    background:var(--wine);box-shadow:inset 0 0 0 .65cqh #f3c48d;
+  }
+  .howtoRules strong{color:var(--wine)}
+  #howtoStart{
+    margin-top:2.6cqh;font-size:5.6cqh;font-weight:900;color:var(--wine);
+    letter-spacing:.1em;animation:msgBlink 1.2s ease-in-out infinite;
+  }
+
+  #vs{background:rgba(30,10,16,.55)}
+  .cutinBar{position:absolute;left:0;right:0;height:26cqh;overflow:hidden;background:#1c0d12}
+  .cutinBar img{width:100%;height:100%;object-fit:cover;object-position:center}
+  .cutinBar .nameTag{
+    position:absolute;bottom:1.6cqh;padding:.8cqh 3cqw;border-radius:1.6cqh;
+    font-size:5.4cqh;font-weight:900;color:#fff;text-shadow:0 .4cqh .8cqh rgba(0,0,0,.6);
+  }
+  #cutinTop{top:8cqh;transform:translateX(-105%);transition:transform .38s cubic-bezier(.2,.9,.3,1.2)}
+  #cutinBottom{bottom:8cqh;transform:translateX(105%);transition:transform .38s cubic-bezier(.2,.9,.3,1.2)}
+  #vs.show #cutinTop,#vs.show #cutinBottom{transform:translateX(0)}
+  #cutinTop .nameTag{left:3cqw;background:rgba(46,125,79,.88)}
+  #cutinBottom .nameTag{right:3cqw;background:rgba(122,31,61,.88)}
+  #vsLabel{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-4deg);
+    font-size:13cqh;font-weight:900;color:#ffd54f;z-index:2;
+    text-shadow:0 .8cqh 0 #7a1f3d,0 1.6cqh 3cqh rgba(0,0,0,.6);
+  }
+  #vsInfo{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,9cqh);z-index:2;
+    background:rgba(255,246,232,.95);color:var(--ink);font-weight:800;font-size:4.2cqh;
+    padding:1.2cqh 4cqw;border-radius:2cqh;border:.45cqh solid var(--wine);white-space:nowrap;
+  }
+
+  #resultBtns{
+    position:absolute;left:50%;top:57cqh;transform:translate(-50%,-50%);z-index:15;
+    display:none;flex-direction:column;gap:2.8cqh;align-items:center;
+  }
+  #resultBtns.show{display:flex}
+  #resultBtns .btn{min-width:min(36cqw,64cqh);text-align:center}
+  /* 「クリア画面へ」ボタンだけ左下に置く(雪歩勝利ポーズが右側のため) */
+  #resultBtns.corner{
+    left:3cqw;right:auto;top:auto;bottom:4cqh;
+    transform:none;align-items:flex-start;
+  }
+
+  #clear{background:rgba(43,18,10,.35)}
+  #clearCard{
+    position:absolute;right:4cqw;top:50%;transform:translateY(-50%);
+    width:min(44cqw,78.2cqh);text-align:center;
+    background:rgba(255,246,232,.96);border:.7cqh solid var(--gold);border-radius:4cqh;
+    padding:3cqh 3cqw 3.4cqh;box-shadow:0 2.4cqh 5cqh rgba(40,15,5,.5);
+  }
+  #clearCard h2{font-size:8.5cqh;color:var(--wine);text-shadow:.3cqh .3cqh 0 #f3c48d}
+  #clearCard .msg{font-size:3.6cqh;font-weight:700;color:var(--ink);margin:1cqh 0 2cqh;line-height:1.55}
+  #timeList{list-style:none;text-align:left;margin:0 auto 2.6cqh;width:fit-content;font-size:4cqh;font-weight:700;color:var(--ink)}
+  #timeList li{display:flex;align-items:center;gap:1.6cqw;padding:.7cqh 0}
+  #timeList img{height:7cqh;width:auto;border-radius:1.2cqh;border:.4cqh solid var(--wine)}
+  #timeList .t{font-variant-numeric:tabular-nums;color:var(--wine);font-weight:900}
+  /* 下にお酒の列を置く分、抱きしめ画像は少し小さくして上に寄せる
+     (上端の位置は従来とほぼ同じ) */
+  #clearPoseWrap{position:absolute;left:4cqw;bottom:17.5cqh}
+  #clearPose{display:block;height:78cqh;width:auto;max-width:min(50cqw,88.9cqh);object-fit:contain;filter:drop-shadow(0 1.4cqh 1cqh rgba(40,18,4,.5))}
+  /* ノーコンティニュークリア時: 下にボタンとお酒の列を収める分、
+     抱きしめ画像を少し小さくして上に寄せる(上端はほぼ同じ) */
+  #clear.hasCongrats #clearPoseWrap{bottom:28.4cqh}
+  #clear.hasCongrats #clearPose{height:67cqh}
+  /* ノーコンティニュークリアの時だけ、お酒の列の下に出る特典ボタン。
+     ラベルに見えないよう、厚みのある立体ボタン+▶印で、
+     押せることを一目で分かるようにする */
+  #congratsBtn{
+    position:absolute;left:25.5cqw;bottom:2cqh;transform:translateX(-50%);
+    display:none;z-index:22;overflow:hidden;
+    min-width:min(34cqw,60.4cqh);min-height:min(56px,13cqh);
+    padding:1.5cqh 3.4cqw 1.7cqh;letter-spacing:.02em;
+    color:var(--wine);text-align:center;line-height:1.15;
+    background:linear-gradient(#fff3cf,#f7cf6b 45%,#eda93a 80%,#e09a2b);
+    border:.65cqh solid #fff6e8;border-radius:3.4cqh;
+    box-shadow:0 1.4cqh 0 #8f5f14,0 2.4cqh 3.4cqh rgba(60,20,10,.45),
+      0 0 3.6cqh rgba(255,205,90,.6),inset 0 .5cqh 0 rgba(255,255,255,.85),
+      inset 0 -1cqh 0 rgba(160,100,20,.35);
+  }
+  #congratsBtn .perfectMain{
+    display:block;font-size:5.6cqh;font-weight:900;white-space:nowrap;
+    text-shadow:0 .35cqh 0 rgba(255,246,232,.9);
+  }
+  /* 表面を光が走る光沢。押せるものとして目を引くための控えめな演出 */
+  #congratsBtn::after{
+    content:"";position:absolute;top:-20%;bottom:-20%;left:-30%;width:26%;
+    background:linear-gradient(100deg,rgba(255,255,255,0),rgba(255,255,255,.75),rgba(255,255,255,0));
+    transform:skewX(-18deg);pointer-events:none;
+  }
+  #congratsBtn.show{display:block;animation:congratsIn .45s ease,congratsPulse 1.6s ease-in-out .45s infinite}
+  #congratsBtn.show::after{animation:congratsShine 2.6s ease-in-out .9s infinite}
+  #congratsBtn:active{
+    animation:none;
+    transform:translateX(-50%) translateY(1.1cqh);
+    box-shadow:0 .3cqh 0 #8f5f14,0 1cqh 2cqh rgba(60,20,10,.4),
+      0 0 3.6cqh rgba(255,205,90,.6),inset 0 .5cqh 0 rgba(255,255,255,.85),
+      inset 0 -1cqh 0 rgba(160,100,20,.35);
+  }
+  @keyframes congratsIn{0%{transform:translateX(-50%) scale(.8) translateY(2cqh);opacity:0}60%{transform:translateX(-50%) scale(1.05)}100%{transform:translateX(-50%) scale(1);opacity:1}}
+  /* 脈動は明るさだけに留める(位置が動くとタップしづらくなるため) */
+  @keyframes congratsPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.1)}}
+  @keyframes congratsShine{0%,55%{left:-30%}85%,100%{left:115%}}
+  /* 特典イラストの全面表示。タップでスコア画面に戻る */
+  #congrats{background:#1c0d12;z-index:40;cursor:pointer}
+  #congratsImg{
+    position:absolute;inset:0;width:100%;height:100%;
+    object-fit:contain;object-position:center;display:block;pointer-events:none;
+  }
+  #congrats.show #congratsImg{animation:congratsImgIn .5s ease}
+  @keyframes congratsImgIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+
+  #talk{background:#f7dfe9;overflow:hidden}
+  #talkBg{
+    position:absolute;inset:-6cqh;background:url(assets/clear_hug.jpg) center/cover no-repeat;
+    filter:blur(3.2cqh) saturate(1.15) brightness(1.06);opacity:.85;
+  }
+  #talkBg::after{content:"";position:absolute;inset:0;background:rgba(255,214,232,.35)}
+  #talkImg{
+    position:absolute;left:50%;top:0;height:100cqh;width:auto;max-width:100cqw;
+    object-fit:contain;transform:translateX(-50%);
+    box-shadow:0 0 6cqh rgba(122,31,61,.35);
+  }
+  #talk.show #talkImg{animation:talkIn .7s ease}
+  @keyframes talkIn{0%{opacity:0;transform:translateX(-50%) scale(1.05)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
+  #msgWin{
+    position:absolute;left:4cqw;right:4cqw;bottom:4cqh;z-index:2;
+    background:rgba(255,248,240,.94);border:.55cqh solid var(--wine);border-radius:3cqh;
+    padding:4.6cqh 4.5cqw 4cqh;min-height:23cqh;
+    box-shadow:0 1.6cqh 3.4cqh rgba(90,25,50,.35);
+  }
+  #msgName{
+    position:absolute;top:-3.4cqh;left:3.5cqw;
+    padding:.9cqh 3.4cqw;border-radius:1.8cqh;
+    font-size:4.4cqh;font-weight:900;color:#fff;letter-spacing:.06em;
+    background:#2e7d4f;box-shadow:0 .6cqh 1.2cqh rgba(60,30,10,.35);
+  }
+  #msgName.yukiho{background:#8a3a5c}
+  #msgText{
+    font-size:5.6cqh;font-weight:800;line-height:1.5;color:var(--ink);
+    min-height:8.4cqh;
+  }
+  #msgText.swap{animation:msgIn .3s ease}
+  @keyframes msgIn{0%{opacity:0;transform:translateY(1.2cqh)}100%{opacity:1;transform:translateY(0)}}
+  #msgNext{
+    position:absolute;right:3.5cqw;bottom:2.2cqh;
+    font-size:4.2cqh;font-weight:900;color:var(--wine);
+    animation:msgBlink 1s ease-in-out infinite;
+  }
+  @keyframes msgBlink{0%,100%{opacity:1;transform:translateY(0)}50%{opacity:.25;transform:translateY(.7cqh)}}
+  #msgHint{
+    position:absolute;right:3.5cqw;top:-3.2cqh;
+    font-size:3cqh;font-weight:700;color:#fff;
+    background:rgba(122,31,61,.75);padding:.6cqh 2.2cqw;border-radius:1.6cqh;
+  }
+
+  /* 16:9より横長の画面(スマホ横向き)向けの調整。
+     タイトル画像は切り取らず全体を見せ、両脇は同じ画像のぼかしで埋める。
+     発光位置は画像の実表示幅(高さ×1670/942≒177.3cqh)基準に合わせ直す */
+  @media (orientation:landscape) and (min-aspect-ratio:16/9){
+    #title::before,#congrats::before{
+      content:"";position:absolute;inset:-6cqh;pointer-events:none;
+      background:center/cover no-repeat;
+      filter:blur(3.2cqh) brightness(.72) saturate(1.1);
+    }
+    #title::before{background-image:url(assets/title_v3.jpg)}
+    #congrats::before{background-image:url(assets/congratulations.jpg)}
+    #titleImg{object-fit:contain}
+    #titleGlow{left:calc((100cqw - 177.3cqh) / 2 + 6.2cqh);width:95.7cqh}
+    #pressGlow{left:calc((100cqw - 177.3cqh) / 2 + 49.7cqh);width:81.6cqh}
+    /* お酒の列とパーフェクトボタンは抱きしめ画像(左4cqw・幅約77cqh)の
+       中心に合わせる */
+    #ownedDrinks.onClear{left:calc(4cqw + 38.5cqh)}
+    #congratsBtn{left:calc(4cqw + 38.5cqh)}
+    /* 会話窓が横に伸びすぎないよう幅を抑えて中央に置く */
+    #msgWin{left:50%;right:auto;transform:translateX(-50%);width:min(92cqw,160cqh)}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .actor.bob img{animation:none}
+    #winPose .poseWrap{animation:none}
+    #signal.show{transition:none}
+    #talk.show #talkImg{animation:none}
+    #msgText.swap{animation:none}
+    #msgNext{animation:none}
+    #pressGlow{animation:none;opacity:.35}
+    #titleGlow{animation:none;opacity:.3}
+    #howto.show #howtoCard{animation:none}
+    #howtoStart{animation:none}
+    #ownedDrinks img{transition:none}
+    #congratsBtn.show{animation:none}
+    #congratsBtn.show::after{animation:none;display:none}
+    #congrats.show #congratsImg{animation:none}
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="shadowL"></div><div id="shadowR"></div>
+  <div id="drink"><img id="drinkImg" alt=""></div>
+  <div class="actor" id="yukina"><img id="yukinaImg" alt="雪奈"></div>
+  <div class="actor" id="opponent"><img id="opponentImg" alt="対戦相手"></div>
+  <div id="winPose"><div class="poseWrap"><img id="winPoseImg" alt="雪奈の勝利ポーズ"></div></div>
+  <div id="signal"><img src="assets/exclamation.png" alt="！"></div>
+  <div id="flash"></div>
+  <div id="banner"></div>
+
+  <div id="hud">
+    <div id="hudRight">
+      <div id="foulBox" style="visibility:hidden">お手つき <span class="dot" id="foul1"></span><span class="dot" id="foul2"></span></div>
+      <button id="muteBtn" style="display:none" aria-label="音のオン・オフ">🔊</button>
+    </div>
+  </div>
+
+  <div id="resultBtns"></div>
+  <div id="ownedDrinks" aria-label="獲得したお酒"></div>
+
+  <div class="overlay show" id="title" role="button" aria-label="タップしてあそびかたを表示">
+    <img id="titleImg" src="assets/title_v3.jpg" alt="雪奈呑み切り！ 〜私まだまだ呑めますよ？〜 PRESS START">
+    <div id="titleGlow"></div>
+    <div id="pressGlow"></div>
+    <button id="rotateBtn" aria-label="画面を回転" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M21 2.5v4.5h-4.5"/></svg></button>
+  </div>
+
+  <div class="overlay" id="howto" role="button" aria-label="タップしてゲームスタート">
+    <div id="howtoCard">
+      <h2>あそびかた</h2>
+      <p class="howtoIntro">じゃぶじゃぶお酒を呑む雪奈を止めようとViViD MATEの面々が立ちはだかる！<br>お酒を取り上げられないように素早く確保しよう！</p>
+      <ul class="howtoRules">
+        <li><strong>「！」が出たら</strong>画面をタップ！</li>
+        <li>相手より速くお酒を確保できたら勝ち</li>
+        <li>「！」の前にタップするとお手つき、2回で負け</li>
+        <li>全員に勝てばクリア</li>
+      </ul>
+      <p id="howtoStart">タップでスタート</p>
+    </div>
+  </div>
+
+  <div class="overlay" id="vs">
+    <div class="cutinBar" id="cutinTop">
+      <img src="assets/cutin_yukina.png" alt="雪奈の目元">
+      <span class="nameTag">雪奈</span>
+    </div>
+    <div id="vsLabel">VS</div>
+    <div id="vsInfo"></div>
+    <div class="cutinBar" id="cutinBottom">
+      <img id="cutinOppImg" alt="相手の目元">
+      <span class="nameTag" id="cutinOppName"></span>
+    </div>
+  </div>
+
+  <div class="overlay" id="talk">
+    <div id="talkBg"></div>
+    <img id="talkImg" src="assets/clear_hug.jpg" alt="雪歩をぎゅっと抱きしめる雪奈">
+    <div id="msgWin">
+      <span id="msgName">雪奈</span>
+      <span id="msgHint">タップでつぎへ</span>
+      <p id="msgText"></p>
+      <span id="msgNext">▼</span>
+    </div>
+  </div>
+
+  <div class="overlay" id="clear">
+    <div id="clearPoseWrap"><img id="clearPose" src="assets/score_hug_hearts.png" alt="雪歩を抱きしめる雪奈"></div>
+    <div id="clearCard">
+      <h2>全員突破!</h2>
+      <p class="msg">お酒も雪歩ちゃんも皆もだーいすき♡</p>
+      <ul id="timeList"></ul>
+      <button class="btn" id="againBtn">タイトルへ戻る</button>
+    </div>
+    <button class="btn" id="congratsBtn" aria-label="パーフェクト！"><span class="perfectMain">★ パーフェクト！ ▶</span></button>
+  </div>
+
+  <div class="overlay" id="congrats" tabindex="-1" role="button" aria-label="タップしてスコア画面に戻る">
+    <img id="congratsImg" src="assets/congratulations.jpg" alt="Congratulations！ お酒を手に集合する雪奈とViViD MATEの面々">
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  // 勝利判定しきい値 (ms): コハク360 (0.36秒) / 遥330 (0.33秒) /
+  // すずは300 (0.30秒) / 閑音270 (0.27秒) / 雪歩220 (0.22秒)
+  var OPPONENTS = [
+    {id:"kohaku", name:"コハク", drink:"日本酒「琥珀」", limit:360,
+     winLine:"「これこれ！やめられないわ〜！」", loseLine:"コハク「だめだよ雪奈さん!」"},
+    {id:"haruka", name:"遥", drink:"ビールジョッキ", limit:330,
+     winLine:"「生いっちょー！なんてね♪」", loseLine:"遥「今日はもうおしまいです!」"},
+    {id:"suzuha", name:"すずは", drink:"ワイン", limit:300,
+     winLine:"「この香りが…私を呼んでるの」", loseLine:"すずは「だめっ！没収よ！」"},
+    {id:"shizune", name:"閑音", drink:"瓶ビール", limit:270,
+     winLine:"「ぷはーっ！あたたかくなってきましたねぇ？」", loseLine:"閑音「……はい、回収」"},
+    {id:"yukiho", name:"雪歩", drink:"ウイスキー", limit:220,
+     winLine:"「♡♡雪歩ちゃ〜〜んっ!!♡♡」", loseLine:"雪歩「お姉ちゃん、もう飲みすぎだよ…」"}
+  ];
+
+  var stage = document.getElementById("stage");
+  var yukinaEl = document.getElementById("yukina"), opponentEl = document.getElementById("opponent");
+  var yukinaImg = document.getElementById("yukinaImg"), opponentImg = document.getElementById("opponentImg");
+  var drinkEl = document.getElementById("drink"), drinkImg = document.getElementById("drinkImg");
+  var banner = document.getElementById("banner"), signal = document.getElementById("signal");
+  var flash = document.getElementById("flash");
+  var shadowL = document.getElementById("shadowL"), shadowR = document.getElementById("shadowR");
+  var winPose = document.getElementById("winPose"), winPoseImg = document.getElementById("winPoseImg");
+  var resultBtns = document.getElementById("resultBtns");
+  var ownedDrinksEl = document.getElementById("ownedDrinks");
+  var hudEl = document.getElementById("hud");
+  var titleOv = document.getElementById("title"), howtoOv = document.getElementById("howto"), vsOv = document.getElementById("vs"), clearOv = document.getElementById("clear");
+  var congratsBtn = document.getElementById("congratsBtn"), congratsOv = document.getElementById("congrats");
+  var talkOv = document.getElementById("talk");
+  var msgName = document.getElementById("msgName"), msgText = document.getElementById("msgText");
+
+  // コハク・すずはは髪の隙間の黒塗りを透過に直した新版(_v3)に全ポーズ差し替え済み。
+  // 遥の倒れポーズは切れ端を消した版(_v2)。いずれもスマホのキャッシュ回避のため
+  // 新しいファイル名で参照する
+  function oppSrc(id, pose){
+    if(id === "kohaku" || id === "suzuha") return "assets/" + id + "_" + pose + "_v3.png";
+    if(id === "haruka" && pose === "fall") return "assets/haruka_fall_v2.png";
+    return "assets/" + id + "_" + pose + ".png";
+  }
+  OPPONENTS.forEach(function(o){
+    ["wait","reach","grab","fall"].forEach(function(p){ new Image().src = oppSrc(o.id, p); });
+    new Image().src = "assets/drink_"+o.id+".png";
+    new Image().src = "assets/cutin_"+o.id+".png";
+    new Image().src = "assets/yukina_win_"+o.id+".png";
+    if(o.id !== "kohaku") new Image().src = "assets/yukina_wait_"+o.id+".png";
+  });
+  ["wait","reach","drink","fall","foul"].forEach(function(p){ new Image().src = "assets/yukina_"+p+".png"; });
+  new Image().src = "assets/background.jpg";
+  new Image().src = "assets/exclamation.png";
+  new Image().src = "assets/clear_hug.jpg";
+  new Image().src = "assets/score_hug_hearts.png";
+  new Image().src = "assets/congratulations.jpg";
+
+
+  var audioCtx = null, muted = false;
+  // フリー素材(効果音ラボ): カットイン「和太鼓でカカッ」/
+  // 「！」合図「ビシッとツッコミ3」/ BGM代わり「琴の滑奏」/
+  // 勝利時「ちゃんちゃん♪1」/ 敗北時「ちゃんちゃん♪3」。
+  // 合図音が読み込み待ちで遅れないよう、起動時に取得・デコードしておく。
+  var SE_DEFS = {
+    cutin:  {src:"assets/se_cutin.mp3",  gain:0.95},
+    signal: {src:"assets/se_signal.mp3", gain:0.9},
+    koto:   {src:"assets/se_koto.mp3",   gain:0.65},
+    win:    {src:"assets/se_win.mp3",    gain:0.9},
+    lose:   {src:"assets/se_lose.mp3",   gain:0.9}
+  };
+  var seBuffers = {}, seLoading = false, kotoVoice = null;
+  function loadSamples(){
+    if(seLoading || !audioCtx) return;
+    seLoading = true;
+    Object.keys(SE_DEFS).forEach(function(name){
+      fetch(SE_DEFS[name].src)
+        .then(function(r){ return r.arrayBuffer(); })
+        .then(function(buf){
+          return new Promise(function(resolve, reject){
+            var p = audioCtx.decodeAudioData(buf, resolve, reject);
+            if(p && p.then) p.then(resolve, reject);
+          });
+        })
+        .then(function(decoded){ seBuffers[name] = decoded; })
+        .catch(function(){
+          // 読めなければその音は鳴らさない(合成で代用しない)。次のタップで再試行
+          seLoading = false;
+        });
+    });
+  }
+  function ensureAudio(){
+    if(!audioCtx){
+      try{
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }catch(e){}
+    }
+    loadSamples();
+    if(audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  // 素材を1回鳴らす。ミュート時・未読込時は鳴らさず null を返す
+  function playSample(name){
+    if(muted || !audioCtx || !seBuffers[name]) return null;
+    var source = audioCtx.createBufferSource();
+    var gain = audioCtx.createGain();
+    source.buffer = seBuffers[name];
+    gain.gain.value = SE_DEFS[name].gain;
+    source.connect(gain); gain.connect(audioCtx.destination);
+    source.start();
+    return {source:source, gain:gain};
+  }
+  function stopKoto(fadeSec){
+    if(!kotoVoice || !audioCtx) { kotoVoice = null; return; }
+    var voice = kotoVoice; kotoVoice = null;
+    try{
+      var t = audioCtx.currentTime, fade = Math.max(fadeSec || 0, 0.01);
+      voice.gain.gain.cancelScheduledValues(t);
+      voice.gain.gain.setValueAtTime(voice.gain.gain.value, t);
+      voice.gain.gain.linearRampToValueAtTime(0.0001, t + fade);
+      voice.source.stop(t + fade + 0.05);
+    }catch(e){}
+  }
+  // 対峙の入りで琴の滑奏を鳴らし、「！」が出る直前にフェードアウトして
+  // 合図音と重ならないようにする。鳴り終わったあとは無音で待つ
+  function playKoto(signalDelayMs){
+    stopKoto(0.03);
+    kotoVoice = playSample("koto");
+    if(!kotoVoice) return;
+    var voice = kotoVoice;
+    voice.source.onended = function(){ if(kotoVoice === voice) kotoVoice = null; };
+    var end = audioCtx.currentTime + signalDelayMs / 1000;
+    var fadeStart = Math.max(audioCtx.currentTime, end - 0.35);
+    voice.gain.gain.setValueAtTime(SE_DEFS.koto.gain, fadeStart);
+    voice.gain.gain.linearRampToValueAtTime(0.0001, end);
+    try{ voice.source.stop(end + 0.05); }catch(e){}
+  }
+  // 初回タップ前にデコードまで済ませておく(再生自体はタップ後の解錠後)
+  try{
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    loadSamples();
+  }catch(e){ audioCtx = null; }
+  function tone(freq, dur, type, vol, delay, slideTo){
+    if(muted || !audioCtx) return;
+    var t = audioCtx.currentTime + (delay || 0);
+    var osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type || "sine"; osc.frequency.setValueAtTime(freq, t);
+    if(slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(vol || 0.18, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  }
+  var sfx = {
+    signal: function(){ playSample("signal"); },
+    win: function(){ playSample("win"); },
+    lose: function(){ playSample("lose"); },
+    foul: function(){ tone(180,.3,"sawtooth",.14,0,120); },
+    grab: function(){ tone(520,.12,"sine",.16,0,880); }
+  };
+  var muteBtn = document.getElementById("muteBtn");
+  muteBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  muteBtn.addEventListener("click", function(e){
+    e.stopPropagation(); ensureAudio();
+    muted = !muted; muteBtn.textContent = muted ? "🔇" : "🔊";
+    if(muted) stopKoto(0.05);
+  });
+  // 回転ボタン(タイトル画面のみ): ステージ全体を90度回して
+  // 縦向き固定の画面でも横長で遊べるようにする。もう一度押すと戻る。
+  // 回転状態はゲーム開始後も維持され、横向き実画面ではCSS側で
+  // 回転が無効化されるため二重に回らない
+  var rotateBtn = document.getElementById("rotateBtn");
+  rotateBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  rotateBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    var rotated = document.body.classList.toggle("rotated");
+    rotateBtn.setAttribute("aria-pressed", rotated ? "true" : "false");
+  });
+
+  var state = "title";
+  var oppIndex = 0, fouls = 0, times = [];
+  // 獲得したお酒({id:相手id, used:使用済みか}、獲得順)。
+  // 負けたときの再挑戦1回につき、未使用のうち最後に獲得したものを
+  // 消費するが、列からは消さずグレー表示で残す。
+  // 未使用が0個(全部グレー、または獲得0個)だと再挑戦不可
+  var ownedDrinks = [];
+  function unusedDrinkCount(){
+    return ownedDrinks.filter(function(d){ return !d.used; }).length;
+  }
+  // 再挑戦のグレー演出中フラグ(二重押し防止)
+  var retrying = false;
+  // スコア画面の表示時刻と「タイトルへ戻る」の押下受付。
+  // セリフ送りの最後のタップが、出現したボタンへのclickとして
+  // 拾われて即タイトルに戻らないようにするためのガード。
+  var clearShownAt = 0, againArmed = false;
+  // ノーコンティニュークリア特典イラストの表示状態と表示時刻。
+  // ボタンを押したタップの勢いで即閉じてしまわないよう、
+  // 表示直後(0.5秒以内)のタップでは閉じない
+  var congratsOpen = false, congratsShownAt = 0, congratsArmed = false;
+  // 待機ポーズは対戦相手ごとに差し替える(コハク戦は素顔の yukina_wait、
+  // 以降は段階的に赤い yukina_wait_<相手id>)。お手つき後の仕切り直しでも
+  // stance() 経由でその相手用の待機ポーズに戻る
+  function setYukina(pose){
+    // 倒れポーズのときだけ表示サイズを他と揃える(fallPoseクラス)
+    yukinaEl.classList.toggle("fallPose", pose === "fall");
+    var file = pose;
+    if(pose === "wait" && oppIndex > 0) file = "wait_" + OPPONENTS[oppIndex].id;
+    yukinaImg.src = "assets/yukina_" + file + ".png";
+  }
+  var signalAt = 0, timers = [];
+
+  function later(fn, ms){ var id = setTimeout(fn, ms); timers.push(id); return id; }
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+
+  function setBanner(html){
+    if(html){ banner.innerHTML = html; banner.classList.add("show"); }
+    else banner.classList.remove("show");
+  }
+  function updateHud(){
+    var hideHud = (state === "title" || state === "howto");
+    // カットイン中はお手つき表示が目元に被るので隠す。クリア画面でも邪魔なので隠す(対峙・結果では表示)
+    document.getElementById("foulBox").style.visibility = (hideHud || state === "vs" || state === "clear") ? "hidden" : "visible";
+    muteBtn.style.display = hideHud ? "none" : "";
+    document.getElementById("foul1").classList.toggle("on", fouls >= 1);
+    document.getElementById("foul2").classList.toggle("on", fouls >= 2);
+  }
+  function resetActors(){
+    yukinaEl.classList.add("noTrans"); opponentEl.classList.add("noTrans");
+    [yukinaEl, opponentEl].forEach(function(el){
+      el.classList.remove("lunge"); el.classList.remove("bob");
+      el.classList.remove("swapped"); el.classList.remove("result");
+      el.classList.remove("fallPose");
+      el.style.visibility = "";
+    });
+    winPose.classList.remove("show");
+    hudEl.classList.remove("uiHidden");
+    shadowL.style.visibility = ""; shadowR.style.visibility = "";
+    drinkEl.classList.remove("gone"); drinkEl.classList.remove("front"); drinkEl.style.visibility = "";
+    signal.classList.remove("show");
+    flash.style.transition = "none"; flash.style.opacity = "0";
+    resultBtns.classList.remove("show"); resultBtns.classList.remove("corner"); resultBtns.innerHTML = "";
+    ownedDrinksEl.classList.remove("show"); ownedDrinksEl.classList.remove("onClear"); ownedDrinksEl.classList.remove("withCongrats"); ownedDrinksEl.innerHTML = "";
+    congratsBtn.classList.remove("show"); clearOv.classList.remove("hasCongrats");
+    congratsOv.classList.remove("show"); congratsOpen = false; congratsArmed = false;
+    void stage.offsetWidth;
+    yukinaEl.classList.remove("noTrans"); opponentEl.classList.remove("noTrans");
+  }
+  function showBtns(list){
+    resultBtns.innerHTML = "";
+    resultBtns.classList.toggle("corner", list.some(function(b){ return b.corner; }));
+    list.forEach(function(b){
+      var btn = document.createElement("button");
+      btn.className = "btn" + (b.sub ? " sub" : "");
+      btn.textContent = b.label;
+      if(b.disabled) btn.disabled = true;
+      // ボタン出現前から始まっていたタップのclickでは発火させない。
+      // ボタン自身へのpointerdownがあったときだけ有効にする
+      // (キーボード操作のclickはdetail=0なので通す)。
+      var armed = false;
+      btn.addEventListener("pointerdown", function(e){ e.stopPropagation(); armed = true; });
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        if(e.detail !== 0 && !armed) return;
+        armed = false;
+        ensureAudio(); b.fn();
+      });
+      resultBtns.appendChild(btn);
+    });
+    resultBtns.classList.add("show");
+  }
+  // 獲得したお酒を画面下に獲得順で並べる(負け画面とスコア画面)。
+  // 使用済みはグレー、未使用はカラー。獲得0個なら何も出さない
+  function renderOwnedDrinks(){
+    ownedDrinksEl.innerHTML = "";
+    ownedDrinks.forEach(function(d){
+      var im = document.createElement("img");
+      im.src = "assets/drink_" + d.id + ".png";
+      var o = OPPONENTS.filter(function(x){ return x.id === d.id; })[0];
+      im.alt = (o ? o.drink : "") + (d.used ? "(使用済み)" : "");
+      if(d.used) im.classList.add("used");
+      ownedDrinksEl.appendChild(im);
+    });
+    ownedDrinksEl.classList.toggle("show", ownedDrinks.length > 0);
+  }
+  // 再挑戦: 消費されるお酒(未使用のうち最後に獲得したもの)をその場で
+  // グレーにする演出を約0.7秒見せてから再戦へ。演出中は両ボタン無効。
+  // 消費後も列からは消さず、使用済みとしてグレー表示で残す
+  function retryMatch(){
+    if(retrying || unusedDrinkCount() === 0) return;
+    var targetIndex = -1;
+    for(var i = ownedDrinks.length - 1; i >= 0; i--){
+      if(!ownedDrinks[i].used){ targetIndex = i; break; }
+    }
+    if(targetIndex < 0) return;
+    retrying = true;
+    Array.prototype.forEach.call(resultBtns.querySelectorAll("button"), function(b){
+      b.disabled = true;
+    });
+    var imgs = ownedDrinksEl.querySelectorAll("img");
+    var target = imgs[targetIndex];
+    if(target) target.classList.add("used");
+    later(function(){
+      ownedDrinks[targetIndex].used = true;
+      retrying = false;
+      startMatch();
+    }, 700);
+  }
+  function hearts(){
+    for(var i=0;i<7;i++){
+      var h = document.createElement("div");
+      h.className = "heart"; h.textContent = "♥";
+      h.style.left = (38 + Math.random()*26) + "cqw";
+      h.style.top = (52 + Math.random()*14) + "cqh";
+      h.style.animationDelay = (Math.random()*0.5) + "s";
+      stage.appendChild(h);
+      (function(el){ setTimeout(function(){ el.remove(); }, 2400); })(h);
+    }
+  }
+
+  function showHowto(){
+    state = "howto";
+    titleOv.classList.remove("show");
+    howtoOv.classList.remove("show");
+    void howtoOv.offsetWidth;
+    howtoOv.classList.add("show");
+    updateHud();
+  }
+
+  function startGame(){
+    oppIndex = 0; times = []; ownedDrinks = [];
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show");
+    startMatch();
+  }
+
+  // 敗北画面・スコア画面の「タイトルへ戻る」: 進行状態をリセットして
+  // タイトル画面に戻る(対戦は即再開しない)。回転状態(body.rotated)は
+  // 維持し、回転ボタンはタイトルオーバーレイと一緒に再び表示される
+  function backToTitle(){
+    clearTimers();
+    stopKoto(0.05);
+    oppIndex = 0; fouls = 0; times = []; ownedDrinks = [];
+    retrying = false;
+    state = "title";
+    howtoOv.classList.remove("show"); vsOv.classList.remove("show");
+    clearOv.classList.remove("show"); talkOv.classList.remove("show");
+    resetActors(); setBanner("");
+    setYukina("wait");
+    opponentImg.src = oppSrc("kohaku", "wait");
+    drinkImg.src = "assets/drink_kohaku.png";
+    titleOv.classList.add("show");
+    updateHud();
+  }
+
+  function startMatch(){
+    clearTimers();
+    fouls = 0;
+    var o = OPPONENTS[oppIndex];
+    state = "vs"; resetActors(); setBanner("");
+    setYukina("wait");
+    opponentImg.src = oppSrc(o.id, "wait");
+    drinkImg.src = "assets/drink_"+o.id+".png";
+    document.getElementById("cutinOppImg").src = "assets/cutin_"+o.id+".png";
+    document.getElementById("cutinOppName").textContent = o.name;
+    document.getElementById("vsInfo").textContent =
+      (oppIndex+1) + "人目 " + o.name;
+    updateHud();
+    vsOv.classList.remove("show");
+    void vsOv.offsetWidth;
+    vsOv.classList.add("show");
+    ensureAudio();
+    stopKoto(0.03);
+    playSample("cutin");
+    later(function(){ vsOv.classList.remove("show"); stance(); }, 1750);
+  }
+
+  function stance(){
+    clearTimers();
+    state = "stance";
+    var o = OPPONENTS[oppIndex];
+    resetActors();
+    setYukina("wait");
+    opponentImg.src = oppSrc(o.id, "wait");
+    drinkImg.src = "assets/drink_"+o.id+".png";
+    setBanner(o.name + "と対峙中…<small>「！」が出たらタップ!</small>");
+    updateHud();
+    var delay = 1500 + Math.random() * 2500;
+    playKoto(delay);
+    later(showSignal, delay);
+  }
+
+  function showSignal(){
+    if(state !== "stance") return;
+    state = "signal";
+    setBanner("");
+    yukinaEl.classList.remove("bob");
+    signal.classList.add("show");
+    sfx.signal();
+    signalAt = performance.now();
+    later(function(){ if(state === "signal") resolveTap(null); }, 3000);
+  }
+
+  function fmt(ms){ return (ms/1000).toFixed(3) + "秒"; }
+
+  // 両者の掴みにいくポーズを一瞬見せてから白フラッシュし、結果表示へ
+  function reachThenFlash(showResultFn){
+    var o = OPPONENTS[oppIndex];
+    setYukina("reach");
+    opponentImg.src = oppSrc(o.id, "reach");
+    yukinaEl.classList.add("lunge");
+    opponentEl.classList.add("lunge");
+    sfx.grab();
+    later(function(){
+      flash.style.transition = "opacity .08s ease-in";
+      flash.style.opacity = "1";
+      later(function(){
+        showResultFn();
+        later(function(){
+          flash.style.transition = "opacity .28s ease-out";
+          flash.style.opacity = "0";
+        }, 60);
+      }, 90);
+    }, 90);
+  }
+
+  // フラッシュの裏で左右を入れ替えて結果ポーズにする
+  function showResult(won, reaction, headOverride){
+    var o = OPPONENTS[oppIndex];
+    yukinaEl.classList.add("noTrans"); opponentEl.classList.add("noTrans");
+    [yukinaEl, opponentEl].forEach(function(el){
+      el.classList.remove("lunge");
+      el.classList.add("swapped"); el.classList.add("result");
+    });
+    // 雪歩に勝ったときは約2秒間、勝利ポーズ(と背景・ハート)だけを見せる
+    var yukihoWin = (won && o.id === "yukiho");
+    // 中央のお酒は通常消えるが、雪歩勝利時だけウイスキーをそのまま残し、
+    // 勝利ポーズ(抱きしめ)よりも手前に表示する
+    if(!yukihoWin) drinkEl.style.visibility = "hidden";
+    else drinkEl.classList.add("front");
+    if(won){
+      times[oppIndex] = reaction;
+      ownedDrinks.push({id:o.id, used:false});
+      if(o.id === "yukiho"){
+        yukinaEl.style.visibility = "hidden";
+        opponentEl.style.visibility = "hidden";
+        shadowL.style.visibility = "hidden";
+        shadowR.style.visibility = "hidden";
+        winPoseImg.src = "assets/yukina_win_yukiho.png";
+        winPose.classList.add("show");
+        hearts();
+      }else{
+        setYukina("win_"+o.id);
+        opponentImg.src = oppSrc(o.id, "fall");
+      }
+      sfx.win();
+      if(yukihoWin){
+        hudEl.classList.add("uiHidden");
+        setBanner("");
+      }else{
+        setBanner("雪奈の勝ち! " + fmt(reaction) + "<small>" + o.winLine + "</small>");
+      }
+    }else{
+      setYukina("fall");
+      opponentImg.src = oppSrc(o.id, "grab");
+      sfx.lose();
+      var head = headOverride || ((reaction === null)
+        ? o.name + "の方が速かった…!"
+        : "取り上げられちゃった…" + fmt(reaction));
+      setBanner(head + "<small>" + o.loseLine + "</small>");
+    }
+    void stage.offsetWidth;
+    yukinaEl.classList.remove("noTrans"); opponentEl.classList.remove("noTrans");
+    state = "result"; updateHud();
+    later(function(){
+      if(yukihoWin){
+        hudEl.classList.remove("uiHidden");
+        setBanner("雪奈の勝ち! " + fmt(reaction) + "<small>" + o.winLine + "</small>");
+      }
+      if(won){
+        if(oppIndex >= OPPONENTS.length - 1){
+          showBtns([{label:"クリア画面へ", corner:true, fn: startTalk}]);
+        }else{
+          showBtns([{label:"次の相手へ ▶", fn: function(){ oppIndex++; startMatch(); }}]);
+        }
+      }else{
+        renderOwnedDrinks();
+        showBtns([
+          {label:o.name + "に再挑戦", disabled: unusedDrinkCount() === 0,
+           fn: retryMatch},
+          {label:"タイトルへ戻る", sub:true, fn: backToTitle}
+        ]);
+      }
+    }, yukihoWin ? 2000 : 380);
+  }
+
+  function resolveTap(reaction){
+    if(state !== "signal") return;
+    state = "anim"; clearTimers();
+    var o = OPPONENTS[oppIndex];
+    var won = (reaction !== null && reaction < o.limit);
+    signal.classList.remove("show");
+    reachThenFlash(function(){ showResult(won, reaction); });
+  }
+
+  function foul(){
+    fouls++; updateHud();
+    clearTimers();
+    stopKoto(0.08);
+    sfx.foul();
+    var o = OPPONENTS[oppIndex];
+    if(fouls >= 2){
+      state = "anim";
+      yukinaEl.classList.remove("bob");
+      reachThenFlash(function(){
+        showResult(false, null, "お手つき2回! 雪奈の負け…");
+      });
+    }else{
+      state = "anim";
+      yukinaEl.classList.remove("bob");
+      setYukina("foul");
+      setBanner("お手つき! あと1回で負け<small>仕切り直し…落ち着いて</small>");
+      later(stance, 1400);
+    }
+  }
+
+  var TALK_LINES = [
+    {who:"雪奈", cls:"", text:"雪歩ちゃーーん♡"},
+    {who:"雪歩", cls:"yukiho", text:"！？"},
+    {who:"雪奈", cls:"", text:"お姉ちゃんはねぇ〜、お酒よりも雪歩ちゃんが好き〜♡"},
+    {who:"雪歩", cls:"yukiho", text:"もう…お姉ちゃん、飲みすぎだよ…"}
+  ];
+  var talkIndex = 0;
+
+  function showTalkLine(){
+    var line = TALK_LINES[talkIndex];
+    msgName.textContent = line.who;
+    msgName.className = line.cls;
+    msgText.textContent = line.text;
+    msgText.classList.remove("swap");
+    void msgText.offsetWidth;
+    msgText.classList.add("swap");
+  }
+
+  function startTalk(){
+    clearTimers();
+    state = "talk";
+    resetActors(); setBanner("");
+    hudEl.classList.add("uiHidden");
+    talkIndex = 0;
+    talkOv.classList.remove("show");
+    void talkOv.offsetWidth;
+    talkOv.classList.add("show");
+    showTalkLine();
+    hearts();
+    later(hearts, 900);
+  }
+
+  function advanceTalk(){
+    if(state !== "talk") return;
+    talkIndex++;
+    if(talkIndex >= TALK_LINES.length){
+      talkOv.classList.remove("show");
+      showClear();
+    }else{
+      showTalkLine();
+      if(TALK_LINES[talkIndex].who === "雪奈") hearts();
+    }
+  }
+
+  function showClear(){
+    clearTimers();
+    state = "clear";
+    clearShownAt = performance.now();
+    againArmed = false;
+    talkOv.classList.remove("show");
+    resetActors(); setBanner("");
+    yukinaEl.style.visibility = "hidden";
+    opponentEl.style.visibility = "hidden";
+    drinkEl.style.visibility = "hidden";
+    var list = document.getElementById("timeList");
+    list.innerHTML = "";
+    OPPONENTS.forEach(function(o,i){
+      var li = document.createElement("li");
+      var im = document.createElement("img"); im.src = "assets/icon_"+o.id+".png"; im.alt = o.name;
+      var nm = document.createElement("span"); nm.textContent = o.name;
+      var t = document.createElement("span"); t.className = "t";
+      t.textContent = (times[i] != null) ? fmt(times[i]) : "―";
+      li.appendChild(im); li.appendChild(nm); li.appendChild(t);
+      list.appendChild(li);
+    });
+    clearOv.classList.add("show");
+    // クリア時点で保持している獲得お酒を、負け画面と同じ列で
+    // 抱きしめ画像の下に表示する(使用済みグレー・未使用カラー)
+    renderOwnedDrinks();
+    if(ownedDrinks.length > 0) ownedDrinksEl.classList.add("onClear");
+    // 獲得したお酒を1つも使わずにクリアした時だけ、お酒の列の下に
+    // 特典イラストへの「パーフェクト！」ボタンを出す
+    var noContinue = ownedDrinks.length > 0 &&
+      ownedDrinks.every(function(d){ return !d.used; });
+    if(noContinue){
+      ownedDrinksEl.classList.add("withCongrats");
+      clearOv.classList.add("hasCongrats");
+      congratsBtn.classList.add("show");
+    }
+    hearts(); sfx.win();
+    updateHud();
+  }
+
+  function onTap(){
+    ensureAudio();
+    if(state === "title"){ showHowto(); }
+    else if(state === "howto"){ startGame(); }
+    else if(state === "stance"){ foul(); }
+    else if(state === "signal"){
+      resolveTap(performance.now() - signalAt);
+    }
+    else if(state === "talk"){ advanceTalk(); }
+  }
+  /* 横向き・縦向きどちらでも、ステージ外の余白を含め
+     画面のどこをタップしても判定されるようにする */
+  document.addEventListener("pointerdown", function(e){
+    if(congratsOpen){
+      // 特典イラスト表示中はタップでスコア画面に戻る。
+      // ただし表示直後のタップ(ボタンを押した勢い)では閉じない
+      if(performance.now() - congratsShownAt > 500){
+        congratsOv.classList.remove("show");
+        congratsOpen = false;
+        congratsBtn.focus();
+      }
+      return;
+    }
+    if(e.target.closest("button")) return;
+    onTap();
+  });
+  document.addEventListener("keydown", function(e){
+    // 回転ボタンにフォーカスがあるときは、ボタンの通常のキー操作に任せる
+    if(e.target === rotateBtn) return;
+    if(e.code === "Space" || e.code === "Enter" || e.key === " " || e.key === "Enter"){
+      if(congratsOpen){
+        e.preventDefault();
+        if(performance.now() - congratsShownAt > 500){
+          congratsOv.classList.remove("show");
+          congratsOpen = false;
+          congratsBtn.focus();
+        }
+      }
+      else if(state === "title" || state === "howto" || state === "stance" || state === "signal" || state === "talk"){ e.preventDefault(); onTap(); }
+    }
+  });
+
+  congratsBtn.addEventListener("pointerdown", function(e){
+    e.stopPropagation();
+    // 表示直後(0.9秒以内)の押下は、セリフ送りの勢いのタップとして無効化する
+    congratsArmed = (performance.now() - clearShownAt > 900);
+  });
+  congratsBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    // ボタン自身を押していないclick(セリフ最終タップの貫通など)では開かない
+    if(e.detail !== 0 && !congratsArmed) return;
+    congratsArmed = false;
+    ensureAudio();
+    congratsOv.classList.remove("show");
+    void congratsOv.offsetWidth;
+    congratsOv.classList.add("show");
+    congratsOpen = true;
+    congratsShownAt = performance.now();
+    congratsOv.focus();
+    sfx.win();
+  });
+
+  var againBtn = document.getElementById("againBtn");
+  againBtn.addEventListener("pointerdown", function(e){
+    e.stopPropagation();
+    // 表示直後(0.9秒以内)の押下は、セリフ送りの勢いのタップとして無効化する
+    againArmed = (performance.now() - clearShownAt > 900);
+  });
+  againBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    // ボタン自身を押していないclick(セリフ最終タップの貫通など)ではタイトルに戻らない
+    if(e.detail !== 0 && !againArmed) return;
+    againArmed = false;
+    ensureAudio(); backToTitle();
+  });
+
+  setYukina("wait");
+  opponentImg.src = oppSrc("kohaku", "wait");
+  drinkImg.src = "assets/drink_kohaku.png";
+  updateHud();
+})();
+</script>
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+</script>
+</body>
+</html>
