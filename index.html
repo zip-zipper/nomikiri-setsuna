@@ -441,8 +441,8 @@
   #congrats.show #congratsImg{animation:congratsImgIn .5s ease}
   @keyframes congratsImgIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
 
-  /* ハードモードのエンディングカード(1〜4個・5個は仮の文字のみ。
-     回収0個はバッドエンド会話のあとにこのカードを出す) */
+  /* ハードモードのエンディングカード(5個は仮の文字のみ。
+     回収0個・1〜4個はエンディング会話のあとにこのカードを出す) */
   #hardEnd{background:rgba(43,18,10,.55)}
   #hardEndCard{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -503,17 +503,18 @@
   }
   #talk.show #talkImg{animation:talkIn .7s ease}
   @keyframes talkIn{0%{opacity:0;transform:translateX(-50%) scale(1.05)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
-  /* ハードモードのバッドエンド(回収0個): 専用イラストを全画面に敷き、
-     下部のメッセージウィンドウでタップ送りする(クリア会話と同じ形式)。
-     画像は16:9なので cover でステージいっぱいに表示する */
-  #talk.bad{background:#1c0d12}
-  #talk.bad #talkBg{display:none}
-  #talk.bad #talkImg{
+  /* ハードモードのエンディング会話(回収0個・1〜4個): 専用イラストを
+     全画面に敷き、下部のメッセージウィンドウでタップ送りする
+     (クリア会話と同じ形式)。画像は16:9なので cover で
+     ステージいっぱいに表示する */
+  #talk.full{background:#1c0d12}
+  #talk.full #talkBg{display:none}
+  #talk.full #talkImg{
     left:0;top:0;width:100%;height:100%;max-width:none;
     object-fit:cover;object-position:center;transform:none;box-shadow:none;
   }
-  #talk.bad.show #talkImg{animation:badIn .7s ease}
-  @keyframes badIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
+  #talk.full.show #talkImg{animation:fullIn .7s ease}
+  @keyframes fullIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
   #msgWin{
     position:absolute;left:4cqw;right:4cqw;bottom:4cqh;z-index:2;
     background:rgba(255,248,240,.94);border:.55cqh solid var(--wine);border-radius:3cqh;
@@ -527,6 +528,7 @@
     background:#2e7d4f;box-shadow:0 .6cqh 1.2cqh rgba(60,30,10,.35);
   }
   #msgName.yukiho{background:#8a3a5c}
+  #msgName.yukina{background:var(--wine)}
   /* ナレーション行は話者名プレートを出さず、本文だけを中央に置く */
   #msgName.noName{display:none}
   #msgText{
@@ -547,17 +549,17 @@
     font-size:3cqh;font-weight:700;color:#fff;
     background:rgba(122,31,61,.75);padding:.6cqh 2.2cqw;border-radius:1.6cqh;
   }
-  /* バッドエンドだけメッセージウィンドウをほぼ透明にして、
-     下部で倒れている5人の顔が透けて見えるようにする。
+  /* ハードのエンディング会話だけメッセージウィンドウをほぼ透明にして、
+     イラストのキャラの顔が透けて見えるようにする。
      背景・枠・プレートは薄く、文字は暗い縁取り影で読めるようにする。
      ノーマルのクリア会話ウィンドウは従来の不透明のまま */
-  #talk.bad #msgWin{
+  #talk.full #msgWin{
     bottom:2.5cqh;min-height:19cqh;padding:3.8cqh 4.5cqw 3.4cqh;
     background:rgba(24,10,6,.14);
     border:.35cqh solid rgba(255,233,210,.38);
     box-shadow:0 1cqh 2.4cqh rgba(20,8,4,.18);
   }
-  #talk.bad #msgText{
+  #talk.full #msgText{
     color:#fff8ec;
     text-shadow:
       .35cqh 0 0 rgba(43,18,10,.92),-.35cqh 0 0 rgba(43,18,10,.92),
@@ -566,16 +568,18 @@
       .25cqh -.25cqh 0 rgba(43,18,10,.92),-.25cqh -.25cqh 0 rgba(43,18,10,.92),
       0 .6cqh 1.4cqh rgba(20,8,4,.9),0 0 2.2cqh rgba(20,8,4,.75);
   }
-  #talk.bad #msgName{
-    background:rgba(138,58,92,.55);
+  #talk.full #msgName{
+    background:rgba(46,125,79,.55);
     box-shadow:0 .4cqh .9cqh rgba(20,8,4,.3);
     text-shadow:0 .3cqh .6cqh rgba(20,8,4,.85);
   }
-  #talk.bad #msgHint{
+  #talk.full #msgName.yukiho{background:rgba(138,58,92,.55)}
+  #talk.full #msgName.yukina{background:rgba(122,31,61,.55)}
+  #talk.full #msgHint{
     background:rgba(60,20,30,.35);
     text-shadow:0 .3cqh .6cqh rgba(20,8,4,.85);
   }
-  #talk.bad #msgNext{
+  #talk.full #msgNext{
     color:#ffd98a;
     text-shadow:
       .3cqh 0 0 rgba(43,18,10,.92),-.3cqh 0 0 rgba(43,18,10,.92),
@@ -610,7 +614,7 @@
     #winPose .poseWrap{animation:none}
     #signal.show{transition:none}
     #talk.show #talkImg{animation:none}
-    #talk.bad.show #talkImg{animation:none}
+    #talk.full.show #talkImg{animation:none}
     #msgText.swap{animation:none}
     #msgNext{animation:none}
     #pressGlow{animation:none;opacity:.35}
@@ -720,6 +724,7 @@
 </div>
 
 <script src="hard_ending_bad.js"></script>
+<script src="hard_ending_mid.js"></script>
 <script>
 (function(){
   "use strict";
@@ -783,6 +788,8 @@
   // (hard_ending_bad.js)が window.HARD_ENDING_BAD_SRC を定義し、
   // そちらを優先する。こちらでは通常のアセットを参照する
   var BAD_END_SRC = window.HARD_ENDING_BAD_SRC || "assets/hard_ending_bad.jpg";
+  // 1〜4個回収エンディング画像も同じ方式(hard_ending_mid.js)
+  var MID_END_SRC = window.HARD_ENDING_MID_SRC || "assets/hard_ending_mid.jpg";
   var hardBtn = document.getElementById("hardBtn");
   var hardEndOv = document.getElementById("hardEnd");
   var howtoIntro = document.getElementById("howtoIntro");
@@ -812,6 +819,7 @@
   new Image().src = "assets/congratulations.jpg";
   new Image().src = "assets/cutin_yukina.png";
   new Image().src = BAD_END_SRC;
+  new Image().src = MID_END_SRC;
 
 
   var audioCtx = null, muted = false;
@@ -1031,7 +1039,7 @@
     congratsBtn.classList.remove("show"); clearOv.classList.remove("hasCongrats");
     congratsOv.classList.remove("show"); congratsOpen = false; congratsArmed = false;
     hardEndOv.classList.remove("show");
-    talkOv.classList.remove("bad");
+    talkOv.classList.remove("full");
     void stage.offsetWidth;
     yukinaEl.classList.remove("noTrans"); opponentEl.classList.remove("noTrans");
   }
@@ -1407,19 +1415,20 @@
     }, yukihoHug ? 2000 : 380);
   }
 
-  // ハードモードのエンディング入口。回収0個のバッドエンドだけは
-  // 先に専用イラスト+ナレーションの会話シーンを見せてから
-  // エンディングカードへ進む。1〜4個・5個は仮の文字エンディングのまま
+  // ハードモードのエンディング入口。回収0個と1〜4個は先に専用
+  // イラストの会話シーンを見せてからエンディングカードへ進む。
+  // 5個は仮の文字エンディングのまま
   function showHardEnding(){
     var recovered = hardResults.filter(function(r){ return r && r.recovered; }).length;
     if(recovered === 0){ startHardBadTalk(); return; }
+    if(recovered < HARD_STAGES.length){ startHardMidTalk(); return; }
     showHardEndingCard();
   }
 
   // ハードモードのエンディングカード。
-  // 回収数でセリフが変わり、回収したお酒の列と各ステージの
-  // 反応時間一覧を出す。回収0個は会話シーンで見せたあとなので
-  // セリフは出さない
+  // 回収したお酒の列と各ステージの反応時間一覧を出す。
+  // 回収0個・1〜4個は会話シーンで見せたあとなのでセリフは出さず、
+  // 5個だけ仮のセリフを出す
   function showHardEndingCard(){
     clearTimers();
     state = "hardEnd";
@@ -1434,11 +1443,8 @@
     if(recovered >= HARD_STAGES.length){
       lines = [["すずは", "全回収！今日の雪奈はここまでよ"],
                ["雪奈", "えー、もうちょっとだけぇ…"]];
-    }else if(recovered === 0){
-      lines = [];
     }else{
-      lines = [["雪歩", "全部は止められなかったけど…お姉ちゃん、そろそろ寝よう？"],
-               ["雪奈", "雪歩ちゃんが言うならぁ…♡"]];
+      lines = [];
     }
     var linesEl = document.getElementById("hardEndLines");
     linesEl.innerHTML = "";
@@ -1547,9 +1553,19 @@
     {who:"", cls:"", text:"店の酒が底をつくまで止まることはなかったという…"},
     {who:"雪歩", cls:"yukiho", text:"誰かお姉ちゃんを止めてぇ……"}
   ];
+  // ハードモードの1〜4個回収エンディング
+  var HARD_MID_LINES = [
+    {who:"雪歩", cls:"yukiho", text:"ほら、お姉ちゃん帰るよ"},
+    {who:"雪奈", cls:"yukina", text:"え〜、まだ呑めるのに〜♡"},
+    {who:"すずは", cls:"", text:"と、とんでもない執念を感じたわ…"},
+    {who:"コハク", cls:"", text:"あんなの止められないよ…むりぃ…"},
+    {who:"閑音", cls:"", text:"結局いくつか持っていかれちゃったな…"},
+    {who:"遥", cls:"", text:"雪歩ちゃん、大丈夫かしら…？"}
+  ];
   var talkIndex = 0;
-  // 会話シーンの種類: "clear"(ノーマルクリア) / "bad"(ハード回収0個)。
-  // 終了後の遷移先が変わる(スコア画面 / エンディングカード)
+  // 会話シーンの種類: "clear"(ノーマルクリア) / "bad"(ハード回収0個) /
+  // "mid"(ハード回収1〜4個)。終了後の遷移先が変わる
+  // (スコア画面 / エンディングカード)
   var talkKind = "clear";
   var talkLines = TALK_LINES;
 
@@ -1572,7 +1588,7 @@
     resetActors(); setBanner("");
     hudEl.classList.add("uiHidden");
     talkIndex = 0;
-    talkOv.classList.remove("bad");
+    talkOv.classList.remove("full");
     talkImg.src = "assets/clear_hug.jpg";
     talkImg.alt = "雪歩をぎゅっと抱きしめる雪奈";
     talkOv.classList.remove("show");
@@ -1583,24 +1599,36 @@
     later(hearts, 900);
   }
 
-  // バッドエンド会話: 専用イラストを全画面に表示し、ナレーション3行と
-  // 雪歩のセリフをタップ送りする。終わったらエンディングカードへ
-  function startHardBadTalk(){
+  // ハードのエンディング会話: 専用イラストを全画面に表示し、
+  // セリフをタップ送りする。終わったらエンディングカードへ
+  function startHardEndingTalk(kind, lines, src, alt){
     clearTimers();
     state = "talk";
-    talkKind = "bad";
-    talkLines = HARD_BAD_LINES;
+    talkKind = kind;
+    talkLines = lines;
     resetActors(); setBanner("");
     hudEl.classList.add("uiHidden");
     talkIndex = 0;
-    talkOv.classList.add("bad");
-    talkImg.src = BAD_END_SRC;
-    talkImg.alt = "瓶のお酒を呑む雪奈と、倒れるViViD MATEの面々";
+    talkOv.classList.add("full");
+    talkImg.src = src;
+    talkImg.alt = alt;
     talkOv.classList.remove("show");
     void talkOv.offsetWidth;
     talkOv.classList.add("show");
     showTalkLine();
+  }
+
+  // バッドエンド(回収0個): ナレーション3行と雪歩のセリフ
+  function startHardBadTalk(){
+    startHardEndingTalk("bad", HARD_BAD_LINES, BAD_END_SRC,
+      "瓶のお酒を呑む雪奈と、倒れるViViD MATEの面々");
     sfx.lose();
+  }
+
+  // 1〜4個回収エンディング: 雪歩が雪奈を連れて帰る
+  function startHardMidTalk(){
+    startHardEndingTalk("mid", HARD_MID_LINES, MID_END_SRC,
+      "雪歩に肩を回して瓶を持つ雪奈と、疲れ果てたViViD MATEの面々");
   }
 
   function advanceTalk(){
@@ -1608,8 +1636,8 @@
     talkIndex++;
     if(talkIndex >= talkLines.length){
       talkOv.classList.remove("show");
-      talkOv.classList.remove("bad");
-      if(talkKind === "bad") showHardEndingCard();
+      talkOv.classList.remove("full");
+      if(talkKind === "bad" || talkKind === "mid") showHardEndingCard();
       else showClear();
     }else{
       showTalkLine();
