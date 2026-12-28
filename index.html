@@ -115,8 +115,8 @@
   .actor.bob img{animation:bob 1.6s ease-in-out infinite}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4cqh)}}
   /* ハードモード対峙中はメイド左・雪奈右に置き、待機/リーチポーズを
-     左右反転して向き合わせる。結果ポーズはお酒の文字等が鏡文字に
-     なるため反転せず、左右の位置だけ入れ替える */
+     左右反転して向き合わせる。結果ポーズ(勝利/敗北)も反転したまま
+     位置を入れ替え、ノーマル結果画面の鏡像にする */
   .actor.flipped img{transform:scaleX(-1)}
   #yukina.flipped.lunge img{transform:translateX(calc(min(13cqw,23.1cqh) * -1)) scaleX(-1)}
   #opponent.flipped.lunge img{transform:translateX(min(13cqw,23.1cqh)) scaleX(-1)}
@@ -144,6 +144,10 @@
   /* 雪歩勝利ポーズも他の勝利ポーズ(.actor.result img)と同じ高さ60cqhで表示し、
      キャラ自体の大きさを揃える(2人+吹き出しの分、横幅は広くなる) */
   #winPose img{display:block;height:60cqh;width:auto;max-width:min(70cqw,124.4cqh);object-fit:contain;filter:drop-shadow(0 1.4cqh 1cqh rgba(40,18,4,.5))}
+  /* ハードの雪歩戦負け(抱きしめ)は左右反転して左側に置く
+     (ノーマルの雪歩勝利ポーズ=右側・無反転の鏡像) */
+  #winPose.flipped{justify-content:flex-start;padding-right:0;padding-left:5cqw}
+  #winPose.flipped img{transform:scaleX(-1)}
   @keyframes pop{0%{transform:scale(.8) translateY(3cqh);opacity:0}60%{transform:scale(1.04)}100%{transform:scale(1);opacity:1}}
   .heart{position:absolute;font-size:6cqh;color:#ff6b9d;z-index:25;pointer-events:none;animation:floatUp 1.6s ease-out forwards;text-shadow:0 .3cqh .6cqh rgba(122,31,61,.4)}
   @keyframes floatUp{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:1}100%{transform:translateY(-26cqh) scale(1.15) rotate(10deg);opacity:0}}
@@ -329,6 +333,9 @@
   #vs{background:rgba(30,10,16,.55)}
   .cutinBar{position:absolute;left:0;right:0;height:26cqh;overflow:hidden;background:#1c0d12}
   .cutinBar img{width:100%;height:100%;object-fit:cover;object-position:center}
+  /* ハードモードのカットインは画像だけ左右反転する
+     (名前プレートの文字は反転させない) */
+  #vs.hardFlip .cutinBar img{transform:scaleX(-1)}
   .cutinBar .nameTag{
     position:absolute;bottom:1.6cqh;padding:.8cqh 3cqw;border-radius:1.6cqh;
     font-size:5.4cqh;font-weight:900;color:#fff;text-shadow:0 .4cqh .8cqh rgba(0,0,0,.6);
@@ -359,6 +366,11 @@
   #resultBtns.corner{
     left:3cqw;right:auto;top:auto;bottom:4cqh;
     transform:none;align-items:flex-start;
+  }
+  /* ハードの抱きしめポーズは左側なので、ボタンは右下に置く */
+  #resultBtns.cornerRight{
+    left:auto;right:3cqw;top:auto;bottom:4cqh;
+    transform:none;align-items:flex-end;
   }
 
   #clear{background:rgba(43,18,10,.35)}
@@ -949,13 +961,13 @@
       el.classList.remove("fallPose");
       el.style.visibility = "";
     });
-    winPose.classList.remove("show");
+    winPose.classList.remove("show"); winPose.classList.remove("flipped");
     hudEl.classList.remove("uiHidden");
     shadowL.style.visibility = ""; shadowR.style.visibility = "";
     drinkEl.classList.remove("gone"); drinkEl.classList.remove("front"); drinkEl.style.visibility = "";
     signal.classList.remove("show");
     flash.style.transition = "none"; flash.style.opacity = "0";
-    resultBtns.classList.remove("show"); resultBtns.classList.remove("corner"); resultBtns.innerHTML = "";
+    resultBtns.classList.remove("show"); resultBtns.classList.remove("corner"); resultBtns.classList.remove("cornerRight"); resultBtns.innerHTML = "";
     ownedDrinksEl.classList.remove("show"); ownedDrinksEl.classList.remove("onClear"); ownedDrinksEl.classList.remove("withCongrats"); ownedDrinksEl.innerHTML = "";
     congratsBtn.classList.remove("show"); clearOv.classList.remove("hasCongrats");
     congratsOv.classList.remove("show"); congratsOpen = false; congratsArmed = false;
@@ -978,6 +990,7 @@
   function showBtns(list){
     resultBtns.innerHTML = "";
     resultBtns.classList.toggle("corner", list.some(function(b){ return b.corner; }));
+    resultBtns.classList.toggle("cornerRight", list.some(function(b){ return b.cornerRight; }));
     list.forEach(function(b){
       var btn = document.createElement("button");
       btn.className = "btn" + (b.sub ? " sub" : "");
@@ -1136,6 +1149,8 @@
       document.getElementById("cutinOppImg").alt = "相手の目元";
       document.getElementById("cutinOppName").textContent = o.name;
     }
+    // ハードのカットイン画像だけ左右反転(名前プレートはそのまま)
+    vsOv.classList.toggle("hardFlip", mode === "hard");
     document.getElementById("vsInfo").textContent =
       (oppIndex+1) + "人目 " + o.name;
     updateHud();
@@ -1269,8 +1284,9 @@
   }
 
   // ハードモードの結果表示。フラッシュの裏で左右を入れ替え
-  // (雪奈が左、メイドが右)、反転は外して結果ポーズをそのまま出す。
-  // 勝っても負けても次のステージへ進み、コンティニューはない
+  // (雪奈が左、メイドが右)、勝利/敗北ポーズは左右反転したまま出す
+  // (ノーマル結果画面の鏡像)。勝っても負けても次のステージへ進み、
+  // コンティニューはない
   function showResultHard(won, reaction, headOverride){
     var o = HARD_STAGES[oppIndex];
     hardResults[oppIndex] = {id:o.id, name:o.name, drink:o.drink,
@@ -1278,7 +1294,7 @@
     if(won) ownedDrinks.push({id:o.id, used:false});
     yukinaEl.classList.add("noTrans"); opponentEl.classList.add("noTrans");
     [yukinaEl, opponentEl].forEach(function(el){
-      el.classList.remove("lunge"); el.classList.remove("flipped");
+      el.classList.remove("lunge"); el.classList.add("flipped");
       el.classList.remove("swapped"); el.classList.add("result");
     });
     // 雪歩戦で負けたときは、ノーマルの雪歩勝利と同じ抱きしめポーズ
@@ -1301,6 +1317,7 @@
       shadowL.style.visibility = "hidden";
       shadowR.style.visibility = "hidden";
       winPoseImg.src = "assets/yukina_win_yukiho.png";
+      winPose.classList.add("flipped");
       winPose.classList.add("show");
       hearts();
       sfx.lose();
@@ -1321,9 +1338,9 @@
         setBanner(loseHead + "<small>" + o.loseLine + "</small>");
       }
       if(oppIndex >= HARD_STAGES.length - 1){
-        showBtns([{label:"エンディングへ", corner:yukihoHug, fn: showHardEnding}]);
+        showBtns([{label:"エンディングへ", cornerRight:yukihoHug, fn: showHardEnding}]);
       }else{
-        showBtns([{label:"次のステージへ ▶", corner:yukihoHug,
+        showBtns([{label:"次のステージへ ▶", cornerRight:yukihoHug,
                    fn: function(){ oppIndex++; startMatch(); }}]);
       }
     }, yukihoHug ? 2000 : 380);
