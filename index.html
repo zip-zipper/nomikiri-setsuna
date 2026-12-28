@@ -309,6 +309,50 @@
   }
   #hardBtn.show{display:block}
   #hardBtn:active{box-shadow:0 .3cqh 0 #240c1c}
+  /* 記録ボタンはタイトル画面の右上隅。ハードモード(左下)・
+     回転ボタン(右下)・PRESS START(中央下)と重ならない */
+  #recordsBtn{
+    position:absolute;top:2.2cqh;right:2.4cqw;z-index:2;
+    font-size:4.4cqh;padding:1.6cqh min(4cqw,7.1cqh);
+  }
+
+  /* 記録画面: 最速記録(ノーマル/ハード)とエンディング再生 */
+  #records{background:rgba(30,12,6,.55)}
+  #recordsCard{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(94cqw,167.1cqh);max-height:96cqh;overflow-y:auto;
+    text-align:center;
+    background:rgba(255,246,232,.97);border:.7cqh solid var(--gold);border-radius:4cqh;
+    padding:2.4cqh min(3cqw,5.3cqh) 2.6cqh;box-shadow:0 2.4cqh 5cqh rgba(40,15,5,.55);
+  }
+  #records.show #recordsCard{animation:howtoIn .35s ease}
+  #recordsCard h2{font-size:6.4cqh;color:var(--wine);text-shadow:.3cqh .3cqh 0 #f3c48d;letter-spacing:.12em}
+  #recordsCols{
+    display:flex;justify-content:center;gap:min(4cqw,7.1cqh);
+    margin:1.6cqh auto 0;width:fit-content;max-width:100%;
+  }
+  .recordsCol h3{
+    font-size:4.2cqh;font-weight:900;color:#fff;letter-spacing:.08em;
+    background:var(--wine);border-radius:1.6cqh;padding:.7cqh 2.4cqw;margin-bottom:1cqh;
+  }
+  .recordsCol.hard h3{background:#3d1730}
+  .bestList{list-style:none;text-align:left;font-size:4cqh;font-weight:700;color:var(--ink)}
+  .bestList li{display:flex;align-items:center;gap:1.4cqw;padding:.45cqh 0}
+  .bestList img{height:6cqh;width:auto;border-radius:1.2cqh;border:.4cqh solid var(--wine)}
+  .bestList .nm{min-width:3.2em}
+  .bestList .t{font-variant-numeric:tabular-nums;color:var(--wine);font-weight:900}
+  .bestList .t.none{color:#b09a86}
+  #recordsCard h3.endingHead{
+    font-size:4.6cqh;font-weight:900;color:var(--wine);letter-spacing:.1em;
+    margin:2.2cqh 0 1.4cqh;
+  }
+  #endingBtns{
+    display:flex;flex-wrap:wrap;justify-content:center;gap:1.6cqh 1.6cqw;
+  }
+  /* 縦向きの小さいステージでも2段が収まるよう、最小高さは
+     ステージ高さ基準で抑える(.btnの48px固定だと溢れる) */
+  .endingBtn{font-size:3.9cqh;padding:1.4cqh min(3cqw,5.3cqh);min-height:min(48px,10.5cqh)}
+  .endingBtn:disabled{box-shadow:0 .6cqh 0 #4d1024}
 
   #howto{background:rgba(30,12,6,.48)}
   #howtoCard{
@@ -639,6 +683,7 @@
     #congrats.show #congratsImg{animation:none}
     .actor.flipped.bob img{animation:none}
     #hardEnd.show #hardEndCard{animation:none}
+    #records.show #recordsCard{animation:none}
   }
 </style>
 </head>
@@ -670,6 +715,7 @@
     <div id="titleGlow"></div>
     <div id="pressGlow"></div>
     <button class="btn" id="hardBtn">ハードモード</button>
+    <button class="btn sub" id="recordsBtn">記録</button>
     <button id="rotateBtn" aria-label="画面を回転" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M21 2.5v4.5h-4.5"/></svg></button>
   </div>
 
@@ -729,6 +775,24 @@
       <div id="hardEndDrinks" aria-label="回収したお酒"></div>
       <ul id="hardTimeList"></ul>
       <button class="btn" id="hardEndBtn">タイトルへ戻る</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="records">
+    <div id="recordsCard">
+      <h2>記録</h2>
+      <div id="recordsCols">
+        <div class="recordsCol">
+          <h3>ノーマル 最速記録</h3>
+          <ul class="bestList" id="bestNormal"></ul>
+        </div>
+        <div class="recordsCol hard">
+          <h3>ハード 最速記録</h3>
+          <ul class="bestList" id="bestHard"></ul>
+        </div>
+      </div>
+      <h3 class="endingHead">エンディング再生</h3>
+      <div id="endingBtns"></div>
     </div>
   </div>
 
@@ -809,6 +873,8 @@
   var GOOD_END_SRC1 = window.HARD_ENDING_GOOD1_SRC || "assets/hard_ending_good1.jpg";
   var GOOD_END_SRC2 = window.HARD_ENDING_GOOD2_SRC || "assets/hard_ending_good2.jpg";
   var hardBtn = document.getElementById("hardBtn");
+  var recordsBtn = document.getElementById("recordsBtn");
+  var recordsOv = document.getElementById("records");
   var hardEndOv = document.getElementById("hardEnd");
   var howtoIntro = document.getElementById("howtoIntro");
   var howtoRules = document.getElementById("howtoRules");
@@ -997,6 +1063,48 @@
     try{ localStorage.setItem("nomikiri_cleared", "1"); }catch(e){}
     updateHardBtn();
   }
+  // 記録(localStorage): 各モード・各ステージの最速反応時間(ms、勝った
+  // ときだけ)と、見たことのあるエンディングの既見フラグ。
+  // 既見は clear(ノーマルクリア会話) / perfect(パーフェクトイラスト) /
+  // bad(ハード回収0個) / mid(ハード回収1〜4個) / good(ハード回収5個)
+  var RECORDS_KEY = "nomikiri_records_v1";
+  function loadRecords(){
+    var rec = {best:{normal:{}, hard:{}}, seen:{}};
+    try{
+      var raw = JSON.parse(localStorage.getItem(RECORDS_KEY) || "null");
+      if(raw && typeof raw === "object"){
+        if(raw.best && typeof raw.best === "object"){
+          if(raw.best.normal) rec.best.normal = raw.best.normal;
+          if(raw.best.hard) rec.best.hard = raw.best.hard;
+        }
+        if(raw.seen && typeof raw.seen === "object") rec.seen = raw.seen;
+      }
+    }catch(e){}
+    return rec;
+  }
+  function saveRecords(rec){
+    try{ localStorage.setItem(RECORDS_KEY, JSON.stringify(rec)); }catch(e){}
+  }
+  function recordBest(m, id, reaction){
+    if(reaction == null) return;
+    var rec = loadRecords();
+    var cur = rec.best[m][id];
+    if(cur == null || reaction < cur){
+      rec.best[m][id] = reaction;
+      saveRecords(rec);
+    }
+  }
+  function markSeen(kind){
+    var rec = loadRecords();
+    if(!rec.seen[kind]){
+      rec.seen[kind] = 1;
+      saveRecords(rec);
+    }
+  }
+  // エンディング再生中フラグ。再生が終わったらスコアカード等ではなく
+  // 記録画面に戻る
+  var replaying = false;
+  var congratsFromRecords = false;
   // 獲得したお酒({id:相手id, used:使用済みか}、獲得順)。
   // 負けたときの再挑戦1回につき、未使用のうち最後に獲得したものを
   // 消費するが、列からは消さずグレー表示で残す。
@@ -1042,7 +1150,7 @@
     else banner.classList.remove("show");
   }
   function updateHud(){
-    var hideHud = (state === "title" || state === "howto");
+    var hideHud = (state === "title" || state === "howto" || state === "records");
     // カットイン中はお手つき表示が目元に被るので隠す。クリア画面でも邪魔なので隠す(対峙・結果では表示)
     document.getElementById("foulBox").style.visibility = (hideHud || state === "vs" || state === "clear" || mode === "hard") ? "hidden" : "visible";
     muteBtn.style.display = hideHud ? "none" : "";
@@ -1192,17 +1300,102 @@
     updateHud();
   }
 
+  var ENDINGS = [
+    {kind:"clear",   label:"ノーマルクリア"},
+    {kind:"perfect", label:"パーフェクト"},
+    {kind:"bad",     label:"ハード 回収0個"},
+    {kind:"mid",     label:"ハード 回収1〜4個"},
+    {kind:"good",    label:"ハード 回収5個"}
+  ];
+  function renderBestList(el, stages, best){
+    el.innerHTML = "";
+    stages.forEach(function(o){
+      var li = document.createElement("li");
+      var im = document.createElement("img"); im.src = "assets/icon_"+o.id+".png"; im.alt = o.name;
+      var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = o.name;
+      var t = document.createElement("span");
+      var v = best[o.id];
+      if(v != null){ t.className = "t"; t.textContent = fmt(v); }
+      else{ t.className = "t none"; t.textContent = "--.---秒"; }
+      li.appendChild(im); li.appendChild(nm); li.appendChild(t);
+      el.appendChild(li);
+    });
+  }
+  // 記録画面: 最速記録一覧と、見たことのあるエンディングの再生ボタン。
+  // 未見のエンディングはグレーで押せない
+  function showRecords(){
+    clearTimers();
+    stopKoto(0.05);
+    replaying = false;
+    congratsFromRecords = false;
+    state = "records";
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show");
+    vsOv.classList.remove("show"); clearOv.classList.remove("show");
+    talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
+    resetActors(); setBanner("");
+    yukinaEl.style.visibility = "hidden";
+    opponentEl.style.visibility = "hidden";
+    drinkEl.style.visibility = "hidden";
+    shadowL.style.visibility = "hidden";
+    shadowR.style.visibility = "hidden";
+    var rec = loadRecords();
+    renderBestList(document.getElementById("bestNormal"), OPPONENTS, rec.best.normal);
+    renderBestList(document.getElementById("bestHard"), HARD_STAGES, rec.best.hard);
+    var btns = document.getElementById("endingBtns");
+    btns.innerHTML = "";
+    ENDINGS.forEach(function(en){
+      var btn = document.createElement("button");
+      btn.className = "btn endingBtn";
+      var seen = !!rec.seen[en.kind];
+      btn.textContent = seen ? "▶ " + en.label : en.label;
+      btn.disabled = !seen;
+      if(!seen) btn.setAttribute("aria-label", en.label + "(未見)");
+      btn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+      btn.addEventListener("click", function(e){
+        e.stopPropagation();
+        ensureAudio();
+        replayEnding(en.kind);
+      });
+      btns.appendChild(btn);
+    });
+    recordsOv.classList.remove("show");
+    void recordsOv.offsetWidth;
+    recordsOv.classList.add("show");
+    updateHud();
+  }
+  // エンディング再生: 該当シーンを再生し、終わったら記録画面に戻る
+  // (スコアカードは出さない)
+  function replayEnding(kind){
+    recordsOv.classList.remove("show");
+    if(kind === "perfect"){
+      congratsFromRecords = true;
+      congratsOv.classList.remove("show");
+      void congratsOv.offsetWidth;
+      congratsOv.classList.add("show");
+      congratsOpen = true;
+      congratsShownAt = performance.now();
+      congratsOv.focus();
+      sfx.win();
+      return;
+    }
+    replaying = true;
+    if(kind === "clear") startTalk();
+    else if(kind === "bad") startHardBadTalk();
+    else if(kind === "mid") startHardMidTalk();
+    else if(kind === "good") startHardGoodTalk();
+  }
+
   function startGame(){
     mode = "normal";
     oppIndex = 0; times = []; ownedDrinks = [];
-    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); recordsOv.classList.remove("show");
     startMatch();
   }
 
   function startHardGame(){
     mode = "hard";
     oppIndex = 0; times = []; ownedDrinks = []; hardResults = [];
-    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); recordsOv.classList.remove("show");
     startMatch();
   }
 
@@ -1216,9 +1409,12 @@
     mode = "normal"; hardResults = [];
     oppIndex = 0; fouls = 0; times = []; ownedDrinks = [];
     retrying = false;
+    replaying = false;
+    congratsFromRecords = false;
     state = "title";
     howtoOv.classList.remove("show"); vsOv.classList.remove("show");
     clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
+    recordsOv.classList.remove("show");
     resetActors(); setBanner("");
     setYukina("wait");
     opponentImg.src = oppSrc("kohaku", "wait");
@@ -1334,6 +1530,7 @@
     else drinkEl.classList.add("front");
     if(won){
       times[oppIndex] = reaction;
+      recordBest("normal", o.id, reaction);
       ownedDrinks.push({id:o.id, used:false});
       if(o.id === "yukiho"){
         yukinaEl.style.visibility = "hidden";
@@ -1396,7 +1593,10 @@
     var o = HARD_STAGES[oppIndex];
     hardResults[oppIndex] = {id:o.id, name:o.name, drink:o.drink,
                              recovered:won, reaction:reaction};
-    if(won) ownedDrinks.push({id:o.id, used:false});
+    if(won){
+      recordBest("hard", o.id, reaction);
+      ownedDrinks.push({id:o.id, used:false});
+    }
     yukinaEl.classList.add("noTrans"); opponentEl.classList.add("noTrans");
     [yukinaEl, opponentEl].forEach(function(el){
       el.classList.remove("lunge"); el.classList.add("flipped");
@@ -1629,6 +1829,7 @@
 
   function startTalk(){
     clearTimers();
+    markSeen("clear");
     state = "talk";
     talkKind = "clear";
     talkLines = TALK_LINES;
@@ -1667,6 +1868,7 @@
 
   // バッドエンド(回収0個): ナレーション3行と雪歩のセリフ
   function startHardBadTalk(){
+    markSeen("bad");
     startHardEndingTalk("bad", HARD_BAD_LINES, BAD_END_SRC,
       "瓶のお酒を呑む雪奈と、倒れるViViD MATEの面々");
     sfx.lose();
@@ -1674,12 +1876,14 @@
 
   // 1〜4個回収エンディング: 雪歩が雪奈を連れて帰る
   function startHardMidTalk(){
+    markSeen("mid");
     startHardEndingTalk("mid", HARD_MID_LINES, MID_END_SRC,
       "雪歩に肩を回して瓶を持つ雪奈と、疲れ果てたViViD MATEの面々");
   }
 
   // 5個全回収エンディング前半: 雪奈がみんなにごちそうする
   function startHardGoodTalk(){
+    markSeen("good");
     startHardEndingTalk("good1", HARD_GOOD_LINES1, GOOD_END_SRC1,
       "カウンターでシェイカーを振る雪奈と、お茶とケーキを囲むViViD MATEの面々");
   }
@@ -1705,7 +1909,8 @@
       talkOv.classList.remove("show");
       talkOv.classList.remove("full");
       talkImg.classList.remove("swapImg");
-      if(talkKind === "bad" || talkKind === "mid" || talkKind === "good2") showHardEndingCard();
+      if(replaying) showRecords();
+      else if(talkKind === "bad" || talkKind === "mid" || talkKind === "good2") showHardEndingCard();
       else showClear();
     }else{
       showTalkLine();
@@ -1766,17 +1971,25 @@
     }
     else if(state === "talk"){ advanceTalk(); }
   }
+  // パーフェクトイラストを閉じる。記録画面から再生したときは
+  // スコア画面ではなく記録画面に戻る
+  function closeCongrats(){
+    congratsOv.classList.remove("show");
+    congratsOpen = false;
+    if(congratsFromRecords){
+      congratsFromRecords = false;
+      showRecords();
+    }else{
+      congratsBtn.focus();
+    }
+  }
   /* 横向き・縦向きどちらでも、ステージ外の余白を含め
      画面のどこをタップしても判定されるようにする */
   document.addEventListener("pointerdown", function(e){
     if(congratsOpen){
       // 特典イラスト表示中はタップでスコア画面に戻る。
       // ただし表示直後のタップ(ボタンを押した勢い)では閉じない
-      if(performance.now() - congratsShownAt > 500){
-        congratsOv.classList.remove("show");
-        congratsOpen = false;
-        congratsBtn.focus();
-      }
+      if(performance.now() - congratsShownAt > 500) closeCongrats();
       return;
     }
     if(e.target.closest("button")) return;
@@ -1785,15 +1998,12 @@
   document.addEventListener("keydown", function(e){
     // 回転ボタンにフォーカスがあるときは、ボタンの通常のキー操作に任せる
     if(e.target === rotateBtn || e.target === hardBtn || e.target === titleBtn ||
+       e.target === recordsBtn || state === "records" ||
        e.target === document.getElementById("hardEndBtn")) return;
     if(e.code === "Space" || e.code === "Enter" || e.key === " " || e.key === "Enter"){
       if(congratsOpen){
         e.preventDefault();
-        if(performance.now() - congratsShownAt > 500){
-          congratsOv.classList.remove("show");
-          congratsOpen = false;
-          congratsBtn.focus();
-        }
+        if(performance.now() - congratsShownAt > 500) closeCongrats();
       }
       else if(state === "title" || state === "howto" || state === "stance" || state === "signal" || state === "talk"){ e.preventDefault(); onTap(); }
     }
@@ -1810,6 +2020,8 @@
     if(e.detail !== 0 && !congratsArmed) return;
     congratsArmed = false;
     ensureAudio();
+    markSeen("perfect");
+    congratsFromRecords = false;
     congratsOv.classList.remove("show");
     void congratsOv.offsetWidth;
     congratsOv.classList.add("show");
@@ -1838,6 +2050,13 @@
     e.stopPropagation();
     ensureAudio();
     showHowto("hard");
+  });
+
+  recordsBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  recordsBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    ensureAudio();
+    showRecords();
   });
 
   var hardEndBtn = document.getElementById("hardEndBtn");
