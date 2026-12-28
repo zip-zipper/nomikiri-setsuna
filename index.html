@@ -441,8 +441,8 @@
   #congrats.show #congratsImg{animation:congratsImgIn .5s ease}
   @keyframes congratsImgIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
 
-  /* ハードモードのエンディングカード(5個は仮の文字のみ。
-     回収0個・1〜4個はエンディング会話のあとにこのカードを出す) */
+  /* ハードモードのエンディングカード。
+     どの回収数でもエンディング会話のあとにこのカードを出す */
   #hardEnd{background:rgba(43,18,10,.55)}
   #hardEndCard{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -503,7 +503,7 @@
   }
   #talk.show #talkImg{animation:talkIn .7s ease}
   @keyframes talkIn{0%{opacity:0;transform:translateX(-50%) scale(1.05)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
-  /* ハードモードのエンディング会話(回収0個・1〜4個): 専用イラストを
+  /* ハードモードのエンディング会話(回収0個・1〜4個・5個): 専用イラストを
      全画面に敷き、下部のメッセージウィンドウでタップ送りする
      (クリア会話と同じ形式)。画像は16:9なので cover で
      ステージいっぱいに表示する */
@@ -514,6 +514,7 @@
     object-fit:cover;object-position:center;transform:none;box-shadow:none;
   }
   #talk.full.show #talkImg{animation:fullIn .7s ease}
+  #talk.full #talkImg.swapImg{animation:fullIn .7s ease}
   @keyframes fullIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
   #msgWin{
     position:absolute;left:4cqw;right:4cqw;bottom:4cqh;z-index:2;
@@ -615,6 +616,7 @@
     #signal.show{transition:none}
     #talk.show #talkImg{animation:none}
     #talk.full.show #talkImg{animation:none}
+    #talk.full #talkImg.swapImg{animation:none}
     #msgText.swap{animation:none}
     #msgNext{animation:none}
     #pressGlow{animation:none;opacity:.35}
@@ -725,6 +727,7 @@
 
 <script src="hard_ending_bad.js"></script>
 <script src="hard_ending_mid.js"></script>
+<script src="hard_ending_good.js"></script>
 <script>
 (function(){
   "use strict";
@@ -790,6 +793,9 @@
   var BAD_END_SRC = window.HARD_ENDING_BAD_SRC || "assets/hard_ending_bad.jpg";
   // 1〜4個回収エンディング画像も同じ方式(hard_ending_mid.js)
   var MID_END_SRC = window.HARD_ENDING_MID_SRC || "assets/hard_ending_mid.jpg";
+  // 5個全回収エンディング画像2枚も同じ方式(hard_ending_good.js)
+  var GOOD_END_SRC1 = window.HARD_ENDING_GOOD1_SRC || "assets/hard_ending_good1.jpg";
+  var GOOD_END_SRC2 = window.HARD_ENDING_GOOD2_SRC || "assets/hard_ending_good2.jpg";
   var hardBtn = document.getElementById("hardBtn");
   var hardEndOv = document.getElementById("hardEnd");
   var howtoIntro = document.getElementById("howtoIntro");
@@ -820,6 +826,8 @@
   new Image().src = "assets/cutin_yukina.png";
   new Image().src = BAD_END_SRC;
   new Image().src = MID_END_SRC;
+  new Image().src = GOOD_END_SRC1;
+  new Image().src = GOOD_END_SRC2;
 
 
   var audioCtx = null, muted = false;
@@ -1415,20 +1423,18 @@
     }, yukihoHug ? 2000 : 380);
   }
 
-  // ハードモードのエンディング入口。回収0個と1〜4個は先に専用
-  // イラストの会話シーンを見せてからエンディングカードへ進む。
-  // 5個は仮の文字エンディングのまま
+  // ハードモードのエンディング入口。回収数に応じた専用イラストの
+  // 会話シーンを先に見せてからエンディングカードへ進む
   function showHardEnding(){
     var recovered = hardResults.filter(function(r){ return r && r.recovered; }).length;
     if(recovered === 0){ startHardBadTalk(); return; }
     if(recovered < HARD_STAGES.length){ startHardMidTalk(); return; }
-    showHardEndingCard();
+    startHardGoodTalk();
   }
 
   // ハードモードのエンディングカード。
   // 回収したお酒の列と各ステージの反応時間一覧を出す。
-  // 回収0個・1〜4個は会話シーンで見せたあとなのでセリフは出さず、
-  // 5個だけ仮のセリフを出す
+  // セリフは会話シーンで見せたあとなので、ここでは出さない
   function showHardEndingCard(){
     clearTimers();
     state = "hardEnd";
@@ -1439,13 +1445,7 @@
     opponentEl.style.visibility = "hidden";
     drinkEl.style.visibility = "hidden";
     var recovered = hardResults.filter(function(r){ return r && r.recovered; }).length;
-    var lines;
-    if(recovered >= HARD_STAGES.length){
-      lines = [["すずは", "全回収！今日の雪奈はここまでよ"],
-               ["雪奈", "えー、もうちょっとだけぇ…"]];
-    }else{
-      lines = [];
-    }
+    var lines = [];
     var linesEl = document.getElementById("hardEndLines");
     linesEl.innerHTML = "";
     linesEl.style.display = lines.length ? "" : "none";
@@ -1562,10 +1562,28 @@
     {who:"閑音", cls:"", text:"結局いくつか持っていかれちゃったな…"},
     {who:"遥", cls:"", text:"雪歩ちゃん、大丈夫かしら…？"}
   ];
+  // ハードモードの5個全回収エンディング。前半はカウンターで
+  // みんなにお茶とケーキをごちそうする絵、後半は雪奈と雪歩の乾杯の絵
+  var HARD_GOOD_LINES1 = [
+    {who:"雪奈", cls:"yukina", text:"なんだか迷惑かけちゃったわね"},
+    {who:"すずは", cls:"", text:"大変だったわよ、ほんとに"},
+    {who:"閑音", cls:"", text:"すごい勢いでお酒奪いにくるんだもんな"},
+    {who:"遥", cls:"", text:"ほどほどにしてくださいね？"},
+    {who:"雪歩", cls:"yukiho", text:"もう、お姉ちゃん目を離すとすぐこうなるんだから"},
+    {who:"コハク", cls:"", text:"でも落ちついてくれてよかったよ〜"},
+    {who:"雪奈", cls:"yukina", text:"ごめんねぇ、代わりに今日はごちそうしちゃうから"}
+  ];
+  var HARD_GOOD_LINES2 = [
+    {who:"雪奈", cls:"yukina", text:"やっぱりほどほどが一番かな？"},
+    {who:"雪歩", cls:"yukiho", text:"ほんとだよ…気をつけてよね、もう"},
+    {who:"雪奈", cls:"yukina", text:"ふふ…ありがと。雪歩ちゃん"},
+    {who:"雪奈＆雪歩", cls:"yukina", text:"乾杯！"}
+  ];
   var talkIndex = 0;
   // 会話シーンの種類: "clear"(ノーマルクリア) / "bad"(ハード回収0個) /
-  // "mid"(ハード回収1〜4個)。終了後の遷移先が変わる
-  // (スコア画面 / エンディングカード)
+  // "mid"(ハード回収1〜4個) / "good1"・"good2"(ハード5個全回収の前半・後半)。
+  // 終了後の遷移先が変わる(スコア画面 / エンディングカード。
+  // good1 のあとは画像を切り替えて good2 へ)
   var talkKind = "clear";
   var talkLines = TALK_LINES;
 
@@ -1631,13 +1649,34 @@
       "雪歩に肩を回して瓶を持つ雪奈と、疲れ果てたViViD MATEの面々");
   }
 
+  // 5個全回収エンディング前半: 雪奈がみんなにごちそうする
+  function startHardGoodTalk(){
+    startHardEndingTalk("good1", HARD_GOOD_LINES1, GOOD_END_SRC1,
+      "カウンターでシェイカーを振る雪奈と、お茶とケーキを囲むViViD MATEの面々");
+  }
+
+  // 5個全回収エンディング後半: 画像を切り替えて雪奈と雪歩の乾杯へ
+  function startHardGoodTalk2(){
+    talkKind = "good2";
+    talkLines = HARD_GOOD_LINES2;
+    talkIndex = 0;
+    talkImg.src = GOOD_END_SRC2;
+    talkImg.alt = "ワイングラスとティーカップで乾杯する雪奈と雪歩";
+    talkImg.classList.remove("swapImg");
+    void talkImg.offsetWidth;
+    talkImg.classList.add("swapImg");
+    showTalkLine();
+  }
+
   function advanceTalk(){
     if(state !== "talk") return;
     talkIndex++;
     if(talkIndex >= talkLines.length){
+      if(talkKind === "good1"){ startHardGoodTalk2(); return; }
       talkOv.classList.remove("show");
       talkOv.classList.remove("full");
-      if(talkKind === "bad" || talkKind === "mid") showHardEndingCard();
+      talkImg.classList.remove("swapImg");
+      if(talkKind === "bad" || talkKind === "mid" || talkKind === "good2") showHardEndingCard();
       else showClear();
     }else{
       showTalkLine();
