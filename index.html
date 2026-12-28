@@ -155,11 +155,15 @@
   #hud{
     position:absolute;top:0;left:0;right:0;z-index:30;
     display:flex;justify-content:flex-end;align-items:flex-start;
-    padding:2.2cqh 2.4cqw;pointer-events:none;
+    /* 左端のタイトルボタン(#titleBtn、HUDの外に常設)の分だけ左を空けて、
+       音量ボタンがその隣に並ぶようにする。タイトル画面では
+       音量ボタン自体が隠れるので影響しない */
+    padding:2.2cqh 2.4cqw 2.2cqh calc(2.4cqw + max(9cqh,44px) + 1.6cqw);
+    pointer-events:none;
     transition:opacity .35s ease, visibility .35s ease;
   }
   #hud.uiHidden{opacity:0;visibility:hidden;transition:none}
-  /* 音量ボタンは左上、お手つき表示は右上 */
+  /* 左上はタイトルボタン+音量ボタン、お手つき表示は右上 */
   #hudRight{display:flex;align-items:center;gap:1.6cqw;width:100%;flex-direction:row-reverse;justify-content:space-between}
   #foulBox{
     background:rgba(74,44,32,.82);color:#ffe9d2;border-radius:2cqh;
@@ -168,11 +172,17 @@
   }
   #foulBox .dot{width:2.6cqh;height:2.6cqh;border-radius:50%;background:rgba(255,233,210,.3);display:inline-block}
   #foulBox .dot.on{background:#ff5252;box-shadow:0 0 1.2cqh #ff5252}
-  #muteBtn{
+  #muteBtn,#titleBtn{
     pointer-events:auto;min-width:44px;min-height:44px;width:9cqh;height:9cqh;border-radius:50%;
     border:.45cqh solid rgba(255,246,232,.9);background:rgba(74,44,32,.82);color:#ffe9d2;
     font-size:4.6cqh;cursor:pointer;display:flex;align-items:center;justify-content:center;
   }
+  /* タイトルへ戻るボタンは左上隅に常設する。会話シーン等でHUDが
+     隠れても、特典イラスト(z-index:40)の上でも押せるよう、
+     HUDの外に置いて最前面に出す。タイトル画面自体では出さない
+     (表示の出し分けは updateHud) */
+  #titleBtn{position:absolute;top:2.2cqh;left:2.4cqw;z-index:50}
+  #titleBtn svg{width:58%;height:58%;display:block}
 
   #banner{
     position:absolute;top:15cqh;left:50%;transform:translateX(-50%);z-index:8;
@@ -650,6 +660,8 @@
     </div>
   </div>
 
+  <button id="titleBtn" style="display:none" aria-label="タイトル画面へ戻る"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M10 21v-5.5h4V21"/></svg></button>
+
   <div id="resultBtns"></div>
   <div id="ownedDrinks" aria-label="獲得したお酒"></div>
 
@@ -937,6 +949,16 @@
     muted = !muted; muteBtn.textContent = muted ? "🔇" : "🔊";
     if(muted) stopKoto(0.05);
   });
+  // タイトルボタン(左上常設): どの画面からでも進行状態をリセットして
+  // タイトルへ戻る(回転状態は backToTitle が維持する)。
+  // pointerdown を止めることで、対峙中のお手つき・会話送り・
+  // 特典イラストを閉じるタップとして扱われないようにする
+  var titleBtn = document.getElementById("titleBtn");
+  titleBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  titleBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    ensureAudio(); backToTitle();
+  });
   // 回転ボタン(タイトル画面のみ): ステージ全体を90度回して
   // 縦向き固定の画面でも横長で遊べるようにする。もう一度押すと戻る。
   // 回転状態はゲーム開始後も維持され、横向き実画面ではCSS側で
@@ -1024,6 +1046,9 @@
     // カットイン中はお手つき表示が目元に被るので隠す。クリア画面でも邪魔なので隠す(対峙・結果では表示)
     document.getElementById("foulBox").style.visibility = (hideHud || state === "vs" || state === "clear" || mode === "hard") ? "hidden" : "visible";
     muteBtn.style.display = hideHud ? "none" : "";
+    // タイトルボタンはタイトル画面以外すべてで出す(あそびかた・会話・
+    // エンディング含む。会話等でHUDが隠れてもこちらは残る)
+    titleBtn.style.display = (state === "title") ? "none" : "";
     document.getElementById("foul1").classList.toggle("on", fouls >= 1);
     document.getElementById("foul2").classList.toggle("on", fouls >= 2);
   }
@@ -1048,6 +1073,9 @@
     congratsOv.classList.remove("show"); congratsOpen = false; congratsArmed = false;
     hardEndOv.classList.remove("show");
     talkOv.classList.remove("full");
+    // 漂っているハートも消す(会話・クリア画面からタイトルへ戻ったときに
+    // タイトル画面の上に残らないように)
+    Array.prototype.forEach.call(stage.querySelectorAll(".heart"), function(el){ el.remove(); });
     void stage.offsetWidth;
     yukinaEl.classList.remove("noTrans"); opponentEl.classList.remove("noTrans");
   }
@@ -1178,9 +1206,10 @@
     startMatch();
   }
 
-  // 敗北画面・スコア画面の「タイトルへ戻る」: 進行状態をリセットして
-  // タイトル画面に戻る(対戦は即再開しない)。回転状態(body.rotated)は
-  // 維持し、回転ボタンはタイトルオーバーレイと一緒に再び表示される
+  // 左上のタイトルボタン・敗北画面・スコア画面の「タイトルへ戻る」:
+  // 進行状態をリセットしてタイトル画面に戻る(対戦は即再開しない)。
+  // 回転状態(body.rotated)は維持し、回転ボタンは
+  // タイトルオーバーレイと一緒に再び表示される
   function backToTitle(){
     clearTimers();
     stopKoto(0.05);
@@ -1755,7 +1784,7 @@
   });
   document.addEventListener("keydown", function(e){
     // 回転ボタンにフォーカスがあるときは、ボタンの通常のキー操作に任せる
-    if(e.target === rotateBtn || e.target === hardBtn ||
+    if(e.target === rotateBtn || e.target === hardBtn || e.target === titleBtn ||
        e.target === document.getElementById("hardEndBtn")) return;
     if(e.code === "Space" || e.code === "Enter" || e.key === " " || e.key === "Enter"){
       if(congratsOpen){
