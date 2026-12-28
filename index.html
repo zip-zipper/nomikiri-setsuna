@@ -750,7 +750,7 @@
   // 順番は逆回しで雪歩→閑音→すずは→遥→コハク(雪歩がいちばん
   // 勝ちやすく、コハクがいちばん勝ちにくい)。制限時間はノーマルの
   // 対応する相手より各0.02秒速い: 雪歩340 / 閑音310 / すずは280 /
-  // 遥250 / コハク200 (ms)。yukinaWait は雪奈の待機ポーズの酔い段階で、
+  // 遥250 / コハク220 (ms)。yukinaWait は雪奈の待機ポーズの酔い段階で、
   // ステージが進むほど赤くなる(雪歩戦は通常、以降 haruka / suzuha /
   // shizune / yukiho の順)
   var HARD_STAGES = [
@@ -766,7 +766,7 @@
     {id:"haruka", name:"遥", drink:"ビールジョッキ", limit:250, yukinaWait:"shizune",
      winLine:"遥「雪奈さん、お水にしましょうね」",
      loseLine:"雪奈「生いっちょー！なんてね♪」"},
-    {id:"kohaku", name:"コハク", drink:"日本酒「琥珀」", limit:200, yukinaWait:"yukiho",
+    {id:"kohaku", name:"コハク", drink:"日本酒「琥珀」", limit:220, yukinaWait:"yukiho",
      winLine:"コハク「雪奈さん、もうおしまいだよ！」",
      loseLine:"雪奈「ごめんね〜。やめられないの♡」"}
   ];
