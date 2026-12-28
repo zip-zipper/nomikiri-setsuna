@@ -223,9 +223,19 @@
      クリア画面のオーバーレイ(z-index:20)より前に出すため21にする */
   #ownedDrinks.onClear{
     left:25.5cqw;bottom:2.5cqh;z-index:21;
-    gap:1.6cqw;padding:1.2cqh 2.2cqw;
+    gap:1.2cqw;padding:1.2cqh 2.2cqw;
   }
   #ownedDrinks.onClear img{height:10cqh}
+  /* クリア画面のみ、列の右端に残り(未使用)お酒数を「○/5」で添える。
+     負け画面では出さない */
+  #ownedDrinks .drinkCount{
+    display:none;align-self:center;
+    font-size:5.6cqh;font-weight:900;line-height:1;
+    color:#ffd98a;font-variant-numeric:tabular-nums;letter-spacing:.02em;
+    text-shadow:0 .35cqh .6cqh rgba(40,18,4,.65);
+    padding:0 .4cqw 0 .2cqw;
+  }
+  #ownedDrinks.onClear .drinkCount{display:block}
   /* ノーコンティニュークリア時は列の下にパーフェクトボタンを
      置くため、列を少し小さくして上に寄せる */
   #ownedDrinks.onClear.withCongrats{bottom:16.2cqh}
@@ -835,7 +845,9 @@
     resultBtns.classList.add("show");
   }
   // 獲得したお酒を画面下に獲得順で並べる(負け画面とスコア画面)。
-  // 使用済みはグレー、未使用はカラー。獲得0個なら何も出さない
+  // 使用済みはグレー、未使用はカラー。獲得0個なら何も出さない。
+  // 列の右端に残り(未使用)お酒数を「○/5」で添えるが、
+  // 表示するのはクリア画面(.onClear)のときだけ(CSS側で出し分け)
   function renderOwnedDrinks(){
     ownedDrinksEl.innerHTML = "";
     ownedDrinks.forEach(function(d){
@@ -846,6 +858,10 @@
       if(d.used) im.classList.add("used");
       ownedDrinksEl.appendChild(im);
     });
+    var count = document.createElement("span");
+    count.className = "drinkCount";
+    count.textContent = unusedDrinkCount() + "/" + OPPONENTS.length;
+    ownedDrinksEl.appendChild(count);
     ownedDrinksEl.classList.toggle("show", ownedDrinks.length > 0);
   }
   // 再挑戦: 消費されるお酒(未使用のうち最後に獲得したもの)をその場で
