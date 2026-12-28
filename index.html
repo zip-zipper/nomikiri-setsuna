@@ -310,11 +310,14 @@
   #hardBtn.show{display:block}
   #hardBtn:active{box-shadow:0 .3cqh 0 #240c1c}
   /* 記録ボタンはタイトル画面の右上隅。ハードモード(左下)・
-     回転ボタン(右下)・PRESS START(中央下)と重ならない */
+     回転ボタン(右下)・PRESS START(中央下)と重ならない。
+     ハードモードの情報も含むので、ハードモードボタンと同様に
+     ノーマルを一度クリアした後にだけ表示する */
   #recordsBtn{
-    position:absolute;top:2.2cqh;right:2.4cqw;z-index:2;
+    position:absolute;top:2.2cqh;right:2.4cqw;z-index:2;display:none;
     font-size:4.4cqh;padding:1.6cqh min(4cqw,7.1cqh);
   }
+  #recordsBtn.show{display:block}
 
   /* 記録画面: 最速記録(ノーマル/ハード)とエンディング再生 */
   #records{background:rgba(30,12,6,.55)}
@@ -1048,7 +1051,8 @@
     return (mode === "hard") ? HARD_STAGES[oppIndex] : OPPONENTS[oppIndex];
   }
   // ハードモードはノーマルを一度クリアすると解放され、次回以降も
-  // タイトルにボタンが出る。?hard=1 でも解放扱い(確認用で、保存はしない)
+  // タイトルにボタンが出る。記録ボタンもハードモードの情報を含むので
+  // 同じ条件で出す。?hard=1 でも解放扱い(確認用で、保存はしない)
   function hardUnlocked(){
     try{
       if(new URLSearchParams(location.search).get("hard") === "1") return true;
@@ -1057,7 +1061,9 @@
     catch(e){ return false; }
   }
   function updateHardBtn(){
-    hardBtn.classList.toggle("show", hardUnlocked());
+    var unlocked = hardUnlocked();
+    hardBtn.classList.toggle("show", unlocked);
+    recordsBtn.classList.toggle("show", unlocked);
   }
   function saveCleared(){
     try{ localStorage.setItem("nomikiri_cleared", "1"); }catch(e){}
@@ -1301,11 +1307,11 @@
   }
 
   var ENDINGS = [
-    {kind:"clear",   label:"ノーマルクリア"},
+    {kind:"clear",   label:"ノーマル"},
     {kind:"perfect", label:"パーフェクト"},
-    {kind:"bad",     label:"ハード 回収0個"},
-    {kind:"mid",     label:"ハード 回収1〜4個"},
-    {kind:"good",    label:"ハード 回収5個"}
+    {kind:"bad",     label:"ハードA"},
+    {kind:"mid",     label:"ハードB"},
+    {kind:"good",    label:"ハードC"}
   ];
   function renderBestList(el, stages, best){
     el.innerHTML = "";
