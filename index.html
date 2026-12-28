@@ -1357,9 +1357,9 @@
       el.classList.remove("lunge"); el.classList.add("flipped");
       el.classList.remove("swapped"); el.classList.add("result");
     });
-    // 雪歩戦で負けたときは、ノーマルの雪歩勝利と同じ抱きしめポーズ
-    // (「！？」版)を約2秒間だけ見せてから見出しとボタンを出す。
-    // ウイスキーは勝利ポーズより手前に残す
+    // 雪歩戦で負けたときは、ノーマルのスコア画面の抱きしめ絵
+    // (ハート付き・雪歩赤面)を約2秒間だけ見せてから見出しと
+    // ボタンを出す。ウイスキーは抱きしめ絵より手前に残す
     var yukihoHug = (!won && o.id === "yukiho");
     if(!yukihoHug) drinkEl.style.visibility = "hidden";
     else drinkEl.classList.add("front");
@@ -1376,7 +1376,8 @@
       opponentEl.style.visibility = "hidden";
       shadowL.style.visibility = "hidden";
       shadowR.style.visibility = "hidden";
-      winPoseImg.src = "assets/yukina_win_yukiho.png";
+      winPoseImg.src = "assets/score_hug_hearts.png";
+      winPoseImg.alt = "雪歩を抱きしめる雪奈";
       winPose.classList.add("flipped");
       winPose.classList.add("show");
       hearts();
