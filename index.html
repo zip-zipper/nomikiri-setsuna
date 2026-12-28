@@ -114,6 +114,14 @@
   #yukina.fallPose img{max-width:min(38.3cqw,68.1cqh)}
   .actor.bob img{animation:bob 1.6s ease-in-out infinite}
   @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.4cqh)}}
+  /* ハードモード対峙中はメイド左・雪奈右に置き、待機/リーチポーズを
+     左右反転して向き合わせる。結果ポーズはお酒の文字等が鏡文字に
+     なるため反転せず、左右の位置だけ入れ替える */
+  .actor.flipped img{transform:scaleX(-1)}
+  #yukina.flipped.lunge img{transform:translateX(calc(min(13cqw,23.1cqh) * -1)) scaleX(-1)}
+  #opponent.flipped.lunge img{transform:translateX(min(13cqw,23.1cqh)) scaleX(-1)}
+  .actor.flipped.bob img{animation:bobFlip 1.6s ease-in-out infinite}
+  @keyframes bobFlip{0%,100%{transform:translateY(0) scaleX(-1)}50%{transform:translateY(-1.4cqh) scaleX(-1)}}
   #drink{
     position:absolute;left:50%;bottom:7cqh;transform:translateX(-50%);z-index:2;pointer-events:none;
     transition:opacity .25s ease, transform .25s ease;
@@ -277,6 +285,16 @@
     cursor:pointer;display:flex;align-items:center;justify-content:center;
   }
   #rotateBtn svg{width:58%;height:58%;display:block}
+  /* ハードモードボタンはタイトル画面の左下隅。ノーマルクリア後にだけ
+     表示され、PRESS START(中央)や回転ボタン(右下)とは重ならない */
+  #hardBtn{
+    position:absolute;left:2.4cqw;bottom:2.2cqh;z-index:2;display:none;
+    font-size:4.4cqh;padding:1.6cqh min(4cqw,7.1cqh);
+    background:linear-gradient(#5c2a4a,#3d1730);border-color:#ffd98a;
+    box-shadow:0 1.2cqh 0 #240c1c,0 2cqh 3cqh rgba(60,20,10,.4);
+  }
+  #hardBtn.show{display:block}
+  #hardBtn:active{box-shadow:0 .3cqh 0 #240c1c}
 
   #howto{background:rgba(30,12,6,.48)}
   #howtoCard{
@@ -411,6 +429,54 @@
   #congrats.show #congratsImg{animation:congratsImgIn .5s ease}
   @keyframes congratsImgIn{0%{opacity:0;transform:scale(1.04)}100%{opacity:1;transform:scale(1)}}
 
+  /* ハードモードのエンディング(仮・文字のみ。画像は後日差し替え) */
+  #hardEnd{background:rgba(43,18,10,.55)}
+  #hardEndCard{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(92cqw,163.6cqh);max-height:94cqh;text-align:center;
+    background:rgba(255,246,232,.97);border:.7cqh solid var(--gold);border-radius:4cqh;
+    padding:2.2cqh 4cqw 2.4cqh;box-shadow:0 2.4cqh 5cqh rgba(40,15,5,.55);
+  }
+  #hardEnd.show #hardEndCard{animation:howtoIn .35s ease}
+  #hardEndCard h2{font-size:7cqh;color:var(--wine);text-shadow:.3cqh .3cqh 0 #f3c48d;letter-spacing:.08em}
+  #hardEndLines{margin:1.2cqh auto 1.6cqh;width:fit-content;max-width:100%;text-align:left}
+  .hardEndLine{display:flex;align-items:baseline;gap:1.6cqw;padding:.5cqh 0}
+  .hardEndLine .who{
+    flex:none;font-size:3.8cqh;font-weight:900;color:#fff;letter-spacing:.06em;
+    background:#2e7d4f;border-radius:1.6cqh;padding:.6cqh 2.4cqw;
+    box-shadow:0 .5cqh 1cqh rgba(60,30,10,.3);
+  }
+  .hardEndLine .who.yukina{background:var(--wine)}
+  .hardEndLine .text{font-size:4.3cqh;font-weight:800;line-height:1.45;color:var(--ink)}
+  #hardEndDrinks{
+    display:flex;justify-content:center;align-items:flex-end;gap:2.2cqw;
+    width:fit-content;max-width:100%;margin:0 auto 1.6cqh;
+    background:rgba(43,23,16,.55);border:.45cqh solid rgba(255,233,210,.75);
+    border-radius:3cqh;padding:1cqh 3cqw;
+  }
+  #hardEndDrinks img{
+    display:block;height:9.5cqh;width:auto;max-width:min(15cqw,26.7cqh);object-fit:contain;
+    filter:drop-shadow(0 .8cqh .6cqh rgba(40,18,4,.5));
+  }
+  /* 回収できなかったお酒はグレー表示で列に残す */
+  #hardEndDrinks img.missed{
+    filter:grayscale(1) brightness(.55) drop-shadow(0 .8cqh .6cqh rgba(40,18,4,.5));
+    opacity:.45;transform:translateY(.6cqh) scale(.92);
+  }
+  #hardEndDrinks .drinkCount{
+    align-self:center;font-size:5.6cqh;font-weight:900;line-height:1;
+    color:#ffd98a;font-variant-numeric:tabular-nums;letter-spacing:.02em;
+    text-shadow:0 .35cqh .6cqh rgba(40,18,4,.65);padding:0 .4cqw 0 .2cqw;
+  }
+  #hardTimeList{list-style:none;text-align:left;margin:0 auto 1.8cqh;width:fit-content;font-size:3.6cqh;font-weight:700;color:var(--ink)}
+  #hardTimeList li{display:flex;align-items:center;gap:1.6cqw;padding:.35cqh 0}
+  #hardTimeList img{height:5.2cqh;width:auto;border-radius:1.2cqh;border:.4cqh solid var(--wine)}
+  #hardTimeList .mark{font-weight:900;width:1.2em;text-align:center}
+  #hardTimeList .mark.ok{color:#2e7d4f}
+  #hardTimeList .mark.ng{color:var(--wine)}
+  #hardTimeList .t{font-variant-numeric:tabular-nums;color:var(--wine);font-weight:900}
+  #hardEndBtn{font-size:4.6cqh;padding:1.6cqh min(5cqw,8.9cqh)}
+
   #talk{background:#f7dfe9;overflow:hidden}
   #talkBg{
     position:absolute;inset:-6cqh;background:url(assets/clear_hug.jpg) center/cover no-repeat;
@@ -492,6 +558,8 @@
     #congratsBtn.show{animation:none}
     #congratsBtn.show::after{animation:none;display:none}
     #congrats.show #congratsImg{animation:none}
+    .actor.flipped.bob img{animation:none}
+    #hardEnd.show #hardEndCard{animation:none}
   }
 </style>
 </head>
@@ -520,14 +588,15 @@
     <img id="titleImg" src="assets/title_v3.jpg" alt="雪奈呑み切り！ 〜私まだまだ呑めますよ？〜 PRESS START">
     <div id="titleGlow"></div>
     <div id="pressGlow"></div>
+    <button class="btn" id="hardBtn">ハードモード</button>
     <button id="rotateBtn" aria-label="画面を回転" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M21 2.5v4.5h-4.5"/></svg></button>
   </div>
 
   <div class="overlay" id="howto" role="button" aria-label="タップしてゲームスタート">
     <div id="howtoCard">
       <h2>あそびかた</h2>
-      <p class="howtoIntro">じゃぶじゃぶお酒を呑む雪奈を止めようとViViD MATEの面々が立ちはだかる！<br>お酒を取り上げられないように素早く確保しよう！</p>
-      <ul class="howtoRules">
+      <p class="howtoIntro" id="howtoIntro">じゃぶじゃぶお酒を呑む雪奈を止めようとViViD MATEの面々が立ちはだかる！<br>お酒を取り上げられないように素早く確保しよう！</p>
+      <ul class="howtoRules" id="howtoRules">
         <li><strong>「！」が出たら</strong>画面をタップ！</li>
         <li>相手より速くお酒を確保できたら勝ち</li>
         <li>「！」の前にタップするとお手つき、2回で負け</li>
@@ -539,8 +608,8 @@
 
   <div class="overlay" id="vs">
     <div class="cutinBar" id="cutinTop">
-      <img src="assets/cutin_yukina.png" alt="雪奈の目元">
-      <span class="nameTag">雪奈</span>
+      <img id="cutinTopImg" src="assets/cutin_yukina.png" alt="雪奈の目元">
+      <span class="nameTag" id="cutinTopName">雪奈</span>
     </div>
     <div id="vsLabel">VS</div>
     <div id="vsInfo"></div>
@@ -572,6 +641,16 @@
     <button class="btn" id="congratsBtn" aria-label="パーフェクト！"><span class="perfectMain">★ パーフェクト！ ▶</span></button>
   </div>
 
+  <div class="overlay" id="hardEnd">
+    <div id="hardEndCard">
+      <h2>エンディング</h2>
+      <div id="hardEndLines"></div>
+      <div id="hardEndDrinks" aria-label="回収したお酒"></div>
+      <ul id="hardTimeList"></ul>
+      <button class="btn" id="hardEndBtn">タイトルへ戻る</button>
+    </div>
+  </div>
+
   <div class="overlay" id="congrats" tabindex="-1" role="button" aria-label="タップしてスコア画面に戻る">
     <img id="congratsImg" src="assets/congratulations.jpg" alt="Congratulations！ お酒を手に集合する雪奈とViViD MATEの面々">
   </div>
@@ -595,6 +674,31 @@
      winLine:"「♡♡雪歩ちゃ〜〜んっ!!♡♡」", loseLine:"雪歩「お姉ちゃん、もう飲みすぎだよ…」"}
   ];
 
+  // ハードモード: プレイヤーはメイド側で、雪奈からお酒を回収する。
+  // 順番は逆回しで雪歩→閑音→すずは→遥→コハク(雪歩がいちばん
+  // 勝ちやすく、コハクがいちばん勝ちにくい)。制限時間はノーマルの
+  // 対応する相手より各0.02秒速い: 雪歩340 / 閑音310 / すずは280 /
+  // 遥250 / コハク200 (ms)。yukinaWait は雪奈の待機ポーズの酔い段階で、
+  // ステージが進むほど赤くなる(雪歩戦は通常、以降 haruka / suzuha /
+  // shizune / yukiho の順)
+  var HARD_STAGES = [
+    {id:"yukiho", name:"雪歩", drink:"ウイスキー", limit:340, yukinaWait:null,
+     winLine:"雪歩「お姉ちゃん、今日はここまでだよ」",
+     loseLine:"雪奈「♡♡雪歩ちゃ〜〜んっ!!♡♡」"},
+    {id:"shizune", name:"閑音", drink:"瓶ビール", limit:310, yukinaWait:"haruka",
+     winLine:"閑音「……はい、回収完了」",
+     loseLine:"雪奈「ぷはーっ！あたたかくなってきましたねぇ？」"},
+    {id:"suzuha", name:"すずは", drink:"ワイン", limit:280, yukinaWait:"suzuha",
+     winLine:"すずは「だめっ！没収よ！」",
+     loseLine:"雪奈「この香りが…私を呼んでるの」"},
+    {id:"haruka", name:"遥", drink:"ビールジョッキ", limit:250, yukinaWait:"shizune",
+     winLine:"遥「雪奈さん、お水にしましょうね」",
+     loseLine:"雪奈「生いっちょー！なんてね♪」"},
+    {id:"kohaku", name:"コハク", drink:"日本酒「琥珀」", limit:200, yukinaWait:"yukiho",
+     winLine:"コハク「雪奈さん、もうおしまいだよ！」",
+     loseLine:"雪奈「ごめんね〜。やめられないの♡」"}
+  ];
+
   var stage = document.getElementById("stage");
   var yukinaEl = document.getElementById("yukina"), opponentEl = document.getElementById("opponent");
   var yukinaImg = document.getElementById("yukinaImg"), opponentImg = document.getElementById("opponentImg");
@@ -609,6 +713,10 @@
   var titleOv = document.getElementById("title"), howtoOv = document.getElementById("howto"), vsOv = document.getElementById("vs"), clearOv = document.getElementById("clear");
   var congratsBtn = document.getElementById("congratsBtn"), congratsOv = document.getElementById("congrats");
   var talkOv = document.getElementById("talk");
+  var hardBtn = document.getElementById("hardBtn");
+  var hardEndOv = document.getElementById("hardEnd");
+  var howtoIntro = document.getElementById("howtoIntro");
+  var howtoRules = document.getElementById("howtoRules");
   var msgName = document.getElementById("msgName"), msgText = document.getElementById("msgText");
 
   // コハク・すずはは髪の隙間の黒塗りを透過に直した新版(_v3)に全ポーズ差し替え済み。
@@ -632,6 +740,7 @@
   new Image().src = "assets/clear_hug.jpg";
   new Image().src = "assets/score_hug_hearts.png";
   new Image().src = "assets/congratulations.jpg";
+  new Image().src = "assets/cutin_yukina.png";
 
 
   var audioCtx = null, muted = false;
@@ -755,6 +864,30 @@
 
   var state = "title";
   var oppIndex = 0, fouls = 0, times = [];
+  // mode は "normal" / "hard"。oppIndex はどちらのモードでも
+  // 現在のステージ番号として使う
+  var mode = "normal";
+  var hardResults = [];
+  var hardEndShownAt = 0, hardEndArmed = false;
+  function curStage(){
+    return (mode === "hard") ? HARD_STAGES[oppIndex] : OPPONENTS[oppIndex];
+  }
+  // ハードモードはノーマルを一度クリアすると解放され、次回以降も
+  // タイトルにボタンが出る。?hard=1 でも解放扱い(確認用で、保存はしない)
+  function hardUnlocked(){
+    try{
+      if(new URLSearchParams(location.search).get("hard") === "1") return true;
+    }catch(e){}
+    try{ return localStorage.getItem("nomikiri_cleared") === "1"; }
+    catch(e){ return false; }
+  }
+  function updateHardBtn(){
+    hardBtn.classList.toggle("show", hardUnlocked());
+  }
+  function saveCleared(){
+    try{ localStorage.setItem("nomikiri_cleared", "1"); }catch(e){}
+    updateHardBtn();
+  }
   // 獲得したお酒({id:相手id, used:使用済みか}、獲得順)。
   // 負けたときの再挑戦1回につき、未使用のうち最後に獲得したものを
   // 消費するが、列からは消さずグレー表示で残す。
@@ -780,7 +913,14 @@
     // 倒れポーズのときだけ表示サイズを他と揃える(fallPoseクラス)
     yukinaEl.classList.toggle("fallPose", pose === "fall");
     var file = pose;
-    if(pose === "wait" && oppIndex > 0) file = "wait_" + OPPONENTS[oppIndex].id;
+    if(pose === "wait"){
+      if(mode === "hard"){
+        var waitStage = HARD_STAGES[oppIndex].yukinaWait;
+        if(waitStage) file = "wait_" + waitStage;
+      }else if(oppIndex > 0){
+        file = "wait_" + OPPONENTS[oppIndex].id;
+      }
+    }
     yukinaImg.src = "assets/yukina_" + file + ".png";
   }
   var signalAt = 0, timers = [];
@@ -795,7 +935,7 @@
   function updateHud(){
     var hideHud = (state === "title" || state === "howto");
     // カットイン中はお手つき表示が目元に被るので隠す。クリア画面でも邪魔なので隠す(対峙・結果では表示)
-    document.getElementById("foulBox").style.visibility = (hideHud || state === "vs" || state === "clear") ? "hidden" : "visible";
+    document.getElementById("foulBox").style.visibility = (hideHud || state === "vs" || state === "clear" || mode === "hard") ? "hidden" : "visible";
     muteBtn.style.display = hideHud ? "none" : "";
     document.getElementById("foul1").classList.toggle("on", fouls >= 1);
     document.getElementById("foul2").classList.toggle("on", fouls >= 2);
@@ -805,6 +945,7 @@
     [yukinaEl, opponentEl].forEach(function(el){
       el.classList.remove("lunge"); el.classList.remove("bob");
       el.classList.remove("swapped"); el.classList.remove("result");
+      el.classList.remove("flipped");
       el.classList.remove("fallPose");
       el.style.visibility = "";
     });
@@ -818,6 +959,19 @@
     ownedDrinksEl.classList.remove("show"); ownedDrinksEl.classList.remove("onClear"); ownedDrinksEl.classList.remove("withCongrats"); ownedDrinksEl.innerHTML = "";
     congratsBtn.classList.remove("show"); clearOv.classList.remove("hasCongrats");
     congratsOv.classList.remove("show"); congratsOpen = false; congratsArmed = false;
+    hardEndOv.classList.remove("show");
+    void stage.offsetWidth;
+    yukinaEl.classList.remove("noTrans"); opponentEl.classList.remove("noTrans");
+  }
+  // ハードモードの対峙配置: メイド(#opponent)を左、雪奈(#yukina)を右に
+  // 置き、待機/リーチポーズを左右反転して向き合わせる。
+  // 配置替えがスライドアニメーションにならないよう遷移を止めて行う
+  function applyHardPositions(){
+    if(mode !== "hard") return;
+    yukinaEl.classList.add("noTrans"); opponentEl.classList.add("noTrans");
+    [yukinaEl, opponentEl].forEach(function(el){
+      el.classList.add("swapped"); el.classList.add("flipped");
+    });
     void stage.offsetWidth;
     yukinaEl.classList.remove("noTrans"); opponentEl.classList.remove("noTrans");
   }
@@ -899,7 +1053,20 @@
     }
   }
 
-  function showHowto(){
+  var HOWTO_NORMAL_INTRO = "じゃぶじゃぶお酒を呑む雪奈を止めようとViViD MATEの面々が立ちはだかる！<br>お酒を取り上げられないように素早く確保しよう！";
+  var HOWTO_NORMAL_RULES = "<li><strong>「！」が出たら</strong>画面をタップ！</li>" +
+    "<li>相手より速くお酒を確保できたら勝ち</li>" +
+    "<li>「！」の前にタップするとお手つき、2回で負け</li>" +
+    "<li>全員に勝てばクリア</li>";
+  var HOWTO_HARD_INTRO = "雪奈のお酒を回収しよう！";
+  var HOWTO_HARD_RULES = "<li><strong>「！」が出たら</strong>画面をタップ！</li>" +
+    "<li>雪奈より速くお酒を回収できたら勝ち</li>" +
+    "<li>お手つきは即負け。勝っても負けても次へ進むよ</li>" +
+    "<li>回収した数で結末が変わる…！</li>";
+  function showHowto(m){
+    mode = (m === "hard") ? "hard" : "normal";
+    howtoIntro.innerHTML = (mode === "hard") ? HOWTO_HARD_INTRO : HOWTO_NORMAL_INTRO;
+    howtoRules.innerHTML = (mode === "hard") ? HOWTO_HARD_RULES : HOWTO_NORMAL_RULES;
     state = "howto";
     titleOv.classList.remove("show");
     howtoOv.classList.remove("show");
@@ -909,8 +1076,16 @@
   }
 
   function startGame(){
+    mode = "normal";
     oppIndex = 0; times = []; ownedDrinks = [];
-    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show");
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
+    startMatch();
+  }
+
+  function startHardGame(){
+    mode = "hard";
+    oppIndex = 0; times = []; ownedDrinks = []; hardResults = [];
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
     startMatch();
   }
 
@@ -920,29 +1095,47 @@
   function backToTitle(){
     clearTimers();
     stopKoto(0.05);
+    mode = "normal"; hardResults = [];
     oppIndex = 0; fouls = 0; times = []; ownedDrinks = [];
     retrying = false;
     state = "title";
     howtoOv.classList.remove("show"); vsOv.classList.remove("show");
-    clearOv.classList.remove("show"); talkOv.classList.remove("show");
+    clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
     resetActors(); setBanner("");
     setYukina("wait");
     opponentImg.src = oppSrc("kohaku", "wait");
     drinkImg.src = "assets/drink_kohaku.png";
     titleOv.classList.add("show");
+    updateHardBtn();
     updateHud();
   }
 
   function startMatch(){
     clearTimers();
     fouls = 0;
-    var o = OPPONENTS[oppIndex];
+    var o = curStage();
     state = "vs"; resetActors(); setBanner("");
+    applyHardPositions();
     setYukina("wait");
     opponentImg.src = oppSrc(o.id, "wait");
     drinkImg.src = "assets/drink_"+o.id+".png";
-    document.getElementById("cutinOppImg").src = "assets/cutin_"+o.id+".png";
-    document.getElementById("cutinOppName").textContent = o.name;
+    // カットインは上段がプレイヤー側、下段が相手側。
+    // ハードでは上段がメイド、下段が雪奈になる
+    if(mode === "hard"){
+      document.getElementById("cutinTopImg").src = "assets/cutin_"+o.id+".png";
+      document.getElementById("cutinTopImg").alt = o.name + "の目元";
+      document.getElementById("cutinTopName").textContent = o.name;
+      document.getElementById("cutinOppImg").src = "assets/cutin_yukina.png";
+      document.getElementById("cutinOppImg").alt = "雪奈の目元";
+      document.getElementById("cutinOppName").textContent = "雪奈";
+    }else{
+      document.getElementById("cutinTopImg").src = "assets/cutin_yukina.png";
+      document.getElementById("cutinTopImg").alt = "雪奈の目元";
+      document.getElementById("cutinTopName").textContent = "雪奈";
+      document.getElementById("cutinOppImg").src = "assets/cutin_"+o.id+".png";
+      document.getElementById("cutinOppImg").alt = "相手の目元";
+      document.getElementById("cutinOppName").textContent = o.name;
+    }
     document.getElementById("vsInfo").textContent =
       (oppIndex+1) + "人目 " + o.name;
     updateHud();
@@ -958,12 +1151,13 @@
   function stance(){
     clearTimers();
     state = "stance";
-    var o = OPPONENTS[oppIndex];
+    var o = curStage();
     resetActors();
+    applyHardPositions();
     setYukina("wait");
     opponentImg.src = oppSrc(o.id, "wait");
     drinkImg.src = "assets/drink_"+o.id+".png";
-    setBanner(o.name + "と対峙中…<small>「！」が出たらタップ!</small>");
+    setBanner((mode === "hard" ? "雪奈" : o.name) + "と対峙中…<small>「！」が出たらタップ!</small>");
     updateHud();
     var delay = 1500 + Math.random() * 2500;
     playKoto(delay);
@@ -985,7 +1179,7 @@
 
   // 両者の掴みにいくポーズを一瞬見せてから白フラッシュし、結果表示へ
   function reachThenFlash(showResultFn){
-    var o = OPPONENTS[oppIndex];
+    var o = curStage();
     setYukina("reach");
     opponentImg.src = oppSrc(o.id, "reach");
     yukinaEl.classList.add("lunge");
@@ -1074,16 +1268,163 @@
     }, yukihoWin ? 2000 : 380);
   }
 
+  // ハードモードの結果表示。フラッシュの裏で左右を入れ替え
+  // (雪奈が左、メイドが右)、反転は外して結果ポーズをそのまま出す。
+  // 勝っても負けても次のステージへ進み、コンティニューはない
+  function showResultHard(won, reaction, headOverride){
+    var o = HARD_STAGES[oppIndex];
+    hardResults[oppIndex] = {id:o.id, name:o.name, drink:o.drink,
+                             recovered:won, reaction:reaction};
+    if(won) ownedDrinks.push({id:o.id, used:false});
+    yukinaEl.classList.add("noTrans"); opponentEl.classList.add("noTrans");
+    [yukinaEl, opponentEl].forEach(function(el){
+      el.classList.remove("lunge"); el.classList.remove("flipped");
+      el.classList.remove("swapped"); el.classList.add("result");
+    });
+    // 雪歩戦で負けたときは、ノーマルの雪歩勝利と同じ抱きしめポーズ
+    // (「！？」版)を約2秒間だけ見せてから見出しとボタンを出す。
+    // ウイスキーは勝利ポーズより手前に残す
+    var yukihoHug = (!won && o.id === "yukiho");
+    if(!yukihoHug) drinkEl.style.visibility = "hidden";
+    else drinkEl.classList.add("front");
+    var loseHead = headOverride || ((reaction === null)
+      ? "雪奈の方が速かった…!"
+      : "呑まれちゃった…" + fmt(reaction));
+    if(won){
+      setYukina("fall");
+      opponentImg.src = oppSrc(o.id, "grab");
+      sfx.win();
+      setBanner("回収成功! " + fmt(reaction) + "<small>" + o.winLine + "</small>");
+    }else if(yukihoHug){
+      yukinaEl.style.visibility = "hidden";
+      opponentEl.style.visibility = "hidden";
+      shadowL.style.visibility = "hidden";
+      shadowR.style.visibility = "hidden";
+      winPoseImg.src = "assets/yukina_win_yukiho.png";
+      winPose.classList.add("show");
+      hearts();
+      sfx.lose();
+      hudEl.classList.add("uiHidden");
+      setBanner("");
+    }else{
+      setYukina("win_" + o.id);
+      opponentImg.src = oppSrc(o.id, "fall");
+      sfx.lose();
+      setBanner(loseHead + "<small>" + o.loseLine + "</small>");
+    }
+    void stage.offsetWidth;
+    yukinaEl.classList.remove("noTrans"); opponentEl.classList.remove("noTrans");
+    state = "result"; updateHud();
+    later(function(){
+      if(yukihoHug){
+        hudEl.classList.remove("uiHidden");
+        setBanner(loseHead + "<small>" + o.loseLine + "</small>");
+      }
+      if(oppIndex >= HARD_STAGES.length - 1){
+        showBtns([{label:"エンディングへ", corner:yukihoHug, fn: showHardEnding}]);
+      }else{
+        showBtns([{label:"次のステージへ ▶", corner:yukihoHug,
+                   fn: function(){ oppIndex++; startMatch(); }}]);
+      }
+    }, yukihoHug ? 2000 : 380);
+  }
+
+  // ハードモードのエンディング(仮・文字のみ)。
+  // 回収数でセリフが変わり、回収したお酒の列と各ステージの
+  // 反応時間一覧を出す。画像は後日差し替え予定
+  function showHardEnding(){
+    clearTimers();
+    state = "hardEnd";
+    hardEndShownAt = performance.now();
+    hardEndArmed = false;
+    resetActors(); setBanner("");
+    yukinaEl.style.visibility = "hidden";
+    opponentEl.style.visibility = "hidden";
+    drinkEl.style.visibility = "hidden";
+    var recovered = hardResults.filter(function(r){ return r && r.recovered; }).length;
+    var lines;
+    if(recovered >= HARD_STAGES.length){
+      lines = [["すずは", "全回収！今日の雪奈はここまでよ"],
+               ["雪奈", "えー、もうちょっとだけぇ…"]];
+    }else if(recovered === 0){
+      lines = [["雪奈", "ふふふ、ViViD MATEのお酒は私のもの〜♪"],
+               ["コハク", "誰か雪奈さんを止めてー！"]];
+    }else{
+      lines = [["雪歩", "全部は止められなかったけど…お姉ちゃん、そろそろ寝よう？"],
+               ["雪奈", "雪歩ちゃんが言うならぁ…♡"]];
+    }
+    var linesEl = document.getElementById("hardEndLines");
+    linesEl.innerHTML = "";
+    lines.forEach(function(line){
+      var row = document.createElement("div"); row.className = "hardEndLine";
+      var who = document.createElement("span");
+      who.className = "who" + (line[0] === "雪奈" ? " yukina" : "");
+      who.textContent = line[0];
+      var text = document.createElement("span"); text.className = "text";
+      text.textContent = "「" + line[1] + "」";
+      row.appendChild(who); row.appendChild(text);
+      linesEl.appendChild(row);
+    });
+    var drinksEl = document.getElementById("hardEndDrinks");
+    drinksEl.innerHTML = "";
+    HARD_STAGES.forEach(function(o, i){
+      var r = hardResults[i];
+      var im = document.createElement("img");
+      im.src = "assets/drink_" + o.id + ".png";
+      im.alt = o.drink + ((r && r.recovered) ? "(回収)" : "(未回収)");
+      if(!(r && r.recovered)) im.classList.add("missed");
+      drinksEl.appendChild(im);
+    });
+    var count = document.createElement("span");
+    count.className = "drinkCount";
+    count.textContent = recovered + "/" + HARD_STAGES.length;
+    drinksEl.appendChild(count);
+    var list = document.getElementById("hardTimeList");
+    list.innerHTML = "";
+    HARD_STAGES.forEach(function(o, i){
+      var r = hardResults[i];
+      var li = document.createElement("li");
+      var im = document.createElement("img"); im.src = "assets/icon_"+o.id+".png"; im.alt = o.name;
+      var nm = document.createElement("span"); nm.textContent = o.name;
+      var mark = document.createElement("span");
+      mark.className = "mark " + ((r && r.recovered) ? "ok" : "ng");
+      mark.textContent = (r && r.recovered) ? "○" : "×";
+      var t = document.createElement("span"); t.className = "t";
+      t.textContent = (r && r.reaction != null) ? fmt(r.reaction) : "―";
+      li.appendChild(im); li.appendChild(nm); li.appendChild(mark); li.appendChild(t);
+      list.appendChild(li);
+    });
+    hardEndOv.classList.add("show");
+    if(recovered >= HARD_STAGES.length){ hearts(); sfx.win(); }
+    else if(recovered === 0){ sfx.lose(); }
+    updateHud();
+  }
+
   function resolveTap(reaction){
     if(state !== "signal") return;
     state = "anim"; clearTimers();
-    var o = OPPONENTS[oppIndex];
+    var o = curStage();
     var won = (reaction !== null && reaction < o.limit);
     signal.classList.remove("show");
-    reachThenFlash(function(){ showResult(won, reaction); });
+    reachThenFlash(function(){
+      if(mode === "hard") showResultHard(won, reaction);
+      else showResult(won, reaction);
+    });
   }
 
   function foul(){
+    // ハードモードはお手つき即負け(そのステージ回収失敗)
+    if(mode === "hard"){
+      clearTimers();
+      stopKoto(0.08);
+      sfx.foul();
+      state = "anim";
+      yukinaEl.classList.remove("bob");
+      reachThenFlash(function(){
+        showResultHard(false, null, "お手つき! 回収失敗…");
+      });
+      return;
+    }
     fouls++; updateHud();
     clearTimers();
     stopKoto(0.08);
@@ -1151,6 +1492,8 @@
   function showClear(){
     clearTimers();
     state = "clear";
+    // ノーマルクリアでハードモードを解放する
+    saveCleared();
     clearShownAt = performance.now();
     againArmed = false;
     talkOv.classList.remove("show");
@@ -1189,8 +1532,10 @@
 
   function onTap(){
     ensureAudio();
-    if(state === "title"){ showHowto(); }
-    else if(state === "howto"){ startGame(); }
+    if(state === "title"){ showHowto("normal"); }
+    else if(state === "howto"){
+      if(mode === "hard") startHardGame(); else startGame();
+    }
     else if(state === "stance"){ foul(); }
     else if(state === "signal"){
       resolveTap(performance.now() - signalAt);
@@ -1215,7 +1560,8 @@
   });
   document.addEventListener("keydown", function(e){
     // 回転ボタンにフォーカスがあるときは、ボタンの通常のキー操作に任せる
-    if(e.target === rotateBtn) return;
+    if(e.target === rotateBtn || e.target === hardBtn ||
+       e.target === document.getElementById("hardEndBtn")) return;
     if(e.code === "Space" || e.code === "Enter" || e.key === " " || e.key === "Enter"){
       if(congratsOpen){
         e.preventDefault();
@@ -1263,6 +1609,27 @@
     ensureAudio(); backToTitle();
   });
 
+  hardBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  hardBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    ensureAudio();
+    showHowto("hard");
+  });
+
+  var hardEndBtn = document.getElementById("hardEndBtn");
+  hardEndBtn.addEventListener("pointerdown", function(e){
+    e.stopPropagation();
+    // 表示直後(0.9秒以内)の押下は、前のボタンを押した勢いとして無効化する
+    hardEndArmed = (performance.now() - hardEndShownAt > 900);
+  });
+  hardEndBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    if(e.detail !== 0 && !hardEndArmed) return;
+    hardEndArmed = false;
+    ensureAudio(); backToTitle();
+  });
+
+  updateHardBtn();
   setYukina("wait");
   opponentImg.src = oppSrc("kohaku", "wait");
   drinkImg.src = "assets/drink_kohaku.png";
