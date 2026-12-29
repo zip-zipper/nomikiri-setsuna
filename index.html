@@ -306,12 +306,15 @@
   }
   #title.custom #titleLogo{display:block}
   /* パーフェクト画像とハードC2枚目画像では、ロゴを画面中央下部に
-     少し大きめで出す。下部のPRESS START点滅(bottom:6.5cqh)と
-     重ならないよう、そのすぐ上に底辺を置く */
+     少し大きめで出す。パーフェクトは下部のPRESS START点滅
+     (bottom:6.5cqh)と重ならないよう、そのすぐ上に底辺を置く */
   #title.custom.logoBottom #titleLogo{
     left:50%;top:auto;bottom:17.8cqh;transform:translateX(-50%);
     width:min(56cqw,80cqh);
   }
+  /* ハードC2枚目だけはさらに下へ。PRESS START(z-index:2)に
+     ロゴ(z-index:1)の下部が重なってよい(PRESS STARTが手前) */
+  #title.custom.logoLower #titleLogo{bottom:10.5cqh}
   /* 画像内、下部中央バナーの PRESS START(横36〜62%・縦87〜93%)に
      重ねる点滅グロー。screen合成で文字自体が明滅して見える */
   #pressGlow{
@@ -1438,8 +1441,10 @@
     titleImg.alt = img.alt;
     titleImgBlur.src = img.src;
     titleOv.classList.toggle("custom", img.id !== "default");
-    // パーフェクトとハードC2枚目だけロゴを中央下部へ(他は左上・小さめ)
+    // パーフェクトとハードC2枚目だけロゴを中央下部へ(他は左上・小さめ)。
+    // ハードC2枚目はさらに下(PRESS STARTに重なってよい)
     titleOv.classList.toggle("logoBottom", img.id === "perfect" || img.id === "good2");
+    titleOv.classList.toggle("logoLower", img.id === "good2");
     titleCycleBtn.classList.toggle("show", allEndingsSeen(rec));
     titleCycleBtn.setAttribute("aria-label",
       "タイトル画像を変更(現在:" + img.label + ")");
