@@ -296,13 +296,12 @@
   #title.custom #pressStartText{display:block}
   @keyframes pressTextBlink{0%,100%{opacity:.25}50%{opacity:1}}
   /* エンディング画像にはロゴが無いので、タイトルロゴ素材を
-     上部中央に重ねる。通常タイトルは元々ロゴ入りなので出さない。
-     幅は横長画面で画面幅の約半分(通常タイトルのロゴ比率に寄せる)、
-     縦長画面では大きめに見せる。
+     左上に少し小さく重ねる。通常タイトルは元々ロゴ入りなので出さない。
+     幅は横長画面で画面幅の約35%、縦長画面では少し大きめに見せる。
      タップは素通しし、記録ボタン等の下(z-index:1)に置く */
   #titleLogo{
-    position:absolute;left:50%;top:2.5cqh;transform:translateX(-50%);z-index:1;
-    display:none;width:min(70cqw,92.4cqh);height:auto;pointer-events:none;
+    position:absolute;left:3cqw;top:2.5cqh;z-index:1;
+    display:none;width:min(48cqw,62cqh);height:auto;pointer-events:none;
     filter:drop-shadow(0 .8cqh 1cqh rgba(43,23,16,.45));
   }
   #title.custom #titleLogo{display:block}
@@ -949,7 +948,7 @@
   var recordsBtn = document.getElementById("recordsBtn");
   var titleCycleBtn = document.getElementById("titleCycleBtn");
   // タイトルロゴ素材。エンディング画像をタイトルにしているときだけ
-  // 上部中央に重ねる(CSSの #title.custom #titleLogo)。
+  // 左上に少し小さく重ねる(CSSの #title.custom #titleLogo)。
   // 公開版では title_logo.js の base64 を優先する(既存方式)
   var titleLogo = document.getElementById("titleLogo");
   titleLogo.src = window.TITLE_LOGO_SRC || "assets/title_logo.png";
