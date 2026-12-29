@@ -1084,16 +1084,20 @@
       voice.source.stop(t + fade + 0.05);
     }catch(e){}
   }
-  // 対峙の入りで琴の滑奏を鳴らし、「！」が出る直前にフェードアウトして
-  // 合図音と重ならないようにする。鳴り終わったあとは無音で待つ
-  function playKoto(signalDelayMs){
+  // 対峙の入りで琴の滑奏を鳴らす。フェードアウトの終了時刻が
+  // 「！」の合図時刻と一致すると、音の消え際が合図の予測手がかりに
+  // なってしまうため、合図時刻とは無関係に、対峙開始から固定の
+  // 1.2秒で鳴り終える(待ち時間の下限1.5秒より短いので、
+  // 合図音と重なることもない)。鳴り終わったあとは無音で待つ
+  var KOTO_DURATION_SEC = 1.2;
+  function playKoto(){
     stopKoto(0.03);
     kotoVoice = playSample("koto");
     if(!kotoVoice) return;
     var voice = kotoVoice;
     voice.source.onended = function(){ if(kotoVoice === voice) kotoVoice = null; };
-    var end = audioCtx.currentTime + signalDelayMs / 1000;
-    var fadeStart = Math.max(audioCtx.currentTime, end - 0.35);
+    var end = audioCtx.currentTime + KOTO_DURATION_SEC;
+    var fadeStart = end - 0.35;
     voice.gain.gain.setValueAtTime(SE_DEFS.koto.gain, fadeStart);
     voice.gain.gain.linearRampToValueAtTime(0.0001, end);
     try{ voice.source.stop(end + 0.05); }catch(e){}
@@ -1706,7 +1710,7 @@
     setBanner((mode === "hard" ? "雪奈" : o.name) + "と対峙中…<small>「！」が出たらタップ!</small>");
     updateHud();
     var delay = 1500 + Math.random() * 2500;
-    playKoto(delay);
+    playKoto();
     later(showSignal, delay);
   }
 
