@@ -178,6 +178,15 @@
   }
   #foulBox .dot{width:2.6cqh;height:2.6cqh;border-radius:50%;background:rgba(255,233,210,.3);display:inline-block}
   #foulBox .dot.on{background:#ff5252;box-shadow:0 0 1.2cqh #ff5252}
+  /* エンドレス進行中の周回・獲得数表示。HUD中央に出し、
+     左上のボタン群・右上のお手つき表示とは重ならない */
+  #endlessBox{
+    background:rgba(29,82,51,.88);color:#ffe9d2;border-radius:2cqh;
+    padding:1cqh 2.2cqw;font-size:3.4cqh;font-weight:800;min-height:36px;
+    display:none;align-items:center;gap:1cqw;white-space:nowrap;
+    font-variant-numeric:tabular-nums;
+  }
+  #endlessBox.show{display:flex}
   #muteBtn,#titleBtn{
     pointer-events:auto;min-width:44px;min-height:44px;width:9cqh;height:9cqh;border-radius:50%;
     border:.45cqh solid rgba(255,246,232,.9);background:rgba(74,44,32,.82);color:#ffe9d2;
@@ -362,6 +371,20 @@
   }
   #hardBtn.show{display:block}
   #hardBtn:active{box-shadow:0 .3cqh 0 #240c1c}
+  /* エンドレスボタンはハードモードボタン(左下)の上に重ねて並べる。
+     PRESS START(中央)・記録(右上)・回転(右下)とは重ならない。
+     ノーマルクリア後にハードモードと一緒に出る */
+  #endlessBtn{
+    position:absolute;left:2.4cqw;z-index:2;display:none;
+    /* ハードモードボタンの高さ(.btnの最小高さ48pxが効く小さい
+       ステージでも重ならないよう、その分を足して上に置く) */
+    bottom:calc(3.8cqh + max(10cqh,48px));
+    font-size:4.4cqh;padding:1.6cqh min(4cqw,7.1cqh);
+    background:linear-gradient(#2e7d4f,#1d5233);border-color:#ffd98a;
+    box-shadow:0 1.2cqh 0 #12351f,0 2cqh 3cqh rgba(60,20,10,.4);
+  }
+  #endlessBtn.show{display:block}
+  #endlessBtn:active{box-shadow:0 .3cqh 0 #12351f}
   /* 記録ボタンはタイトル画面の右上隅。ハードモード(左下)・
      回転ボタン(右下)・PRESS START(中央下)と重ならない。
      ハードモードの情報も含むので、ハードモードボタンと同様に
@@ -411,6 +434,16 @@
   .bestList .nm{min-width:3.2em}
   .bestList .t{font-variant-numeric:tabular-nums;color:var(--wine);font-weight:900}
   .bestList .t.none{color:#b09a86}
+  /* 記録画面のエンドレス最大獲得数。最速記録2列の下に1行で置き、
+     既存レイアウト(2列+エンディング再生)を崩さない */
+  #recordsEndless{
+    display:flex;justify-content:center;align-items:center;gap:2.2cqw;
+    width:fit-content;max-width:100%;margin:1.8cqh auto 0;
+    background:#1d5233;color:#ffe9d2;border-radius:2cqh;
+    padding:1cqh 3.4cqw;font-size:4.2cqh;font-weight:900;letter-spacing:.06em;
+    white-space:nowrap;
+  }
+  #recordsEndless .val{color:#ffd98a;font-variant-numeric:tabular-nums}
   #recordsCard h3.endingHead{
     font-size:4.6cqh;font-weight:900;color:var(--wine);letter-spacing:.1em;
     margin:2.2cqh 0 1.4cqh;
@@ -612,6 +645,47 @@
   #hardTimeList .t{font-variant-numeric:tabular-nums;color:var(--wine);font-weight:900}
   #hardEndBtn{font-size:4.6cqh;padding:1.6cqh min(5cqw,8.9cqh)}
 
+  /* エンドレス終了画面。獲得数を大きく出し、到達周回と最大記録を添える。
+     お酒アイコンは直近5個分だけ並べる(数が多くても溢れない) */
+  #endlessEnd{background:rgba(43,18,10,.55)}
+  #endlessEndCard{
+    position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    width:min(92cqw,163.6cqh);max-height:94cqh;text-align:center;
+    background:rgba(255,246,232,.97);border:.7cqh solid var(--gold);border-radius:4cqh;
+    padding:2.6cqh 4cqw 2.8cqh;box-shadow:0 2.4cqh 5cqh rgba(40,15,5,.55);
+  }
+  #endlessEnd.show #endlessEndCard{animation:howtoIn .35s ease}
+  #endlessEndCard h2{font-size:6.4cqh;color:#1d5233;text-shadow:.3cqh .3cqh 0 #bfe3cd;letter-spacing:.08em}
+  #endlessEndCount{
+    font-size:8.6cqh;font-weight:900;color:var(--wine);line-height:1.25;
+    margin:1.4cqh 0 .6cqh;font-variant-numeric:tabular-nums;
+  }
+  #endlessEndCount .num{font-size:13cqh;color:#1d5233}
+  #endlessEndNew{
+    display:none;font-size:4.6cqh;font-weight:900;color:#c98a2d;
+    letter-spacing:.1em;margin:.4cqh 0;
+  }
+  #endlessEndNew.show{display:block}
+  #endlessEndInfo{
+    font-size:4.4cqh;font-weight:800;color:var(--ink);line-height:1.6;
+    margin:.8cqh 0 1.6cqh;font-variant-numeric:tabular-nums;
+  }
+  #endlessEndDrinks{
+    display:flex;justify-content:center;align-items:flex-end;gap:2.2cqw;
+    width:fit-content;max-width:100%;margin:0 auto 2cqh;
+    background:rgba(43,23,16,.55);border:.45cqh solid rgba(255,233,210,.75);
+    border-radius:3cqh;padding:1cqh 3cqw;
+  }
+  #endlessEndDrinks:empty{display:none}
+  #endlessEndDrinks img{
+    display:block;height:9.5cqh;width:auto;max-width:min(15cqw,26.7cqh);object-fit:contain;
+    filter:drop-shadow(0 .8cqh .6cqh rgba(40,18,4,.5));
+  }
+  #endlessEndDrinks .more{
+    align-self:center;font-size:5cqh;font-weight:900;color:#ffd98a;
+  }
+  #endlessEndBtn{font-size:4.6cqh;padding:1.6cqh min(5cqw,8.9cqh)}
+
   #talk{background:#f7dfe9;overflow:hidden}
   #talkBg{
     position:absolute;inset:-6cqh;background:url(assets/clear_hug.jpg) center/cover no-repeat;
@@ -755,6 +829,7 @@
     .actor.flipped.bob img{animation:none}
     #hardEnd.show #hardEndCard{animation:none}
     #records.show #recordsCard{animation:none}
+    #endlessEnd.show #endlessEndCard{animation:none}
   }
 </style>
 </head>
@@ -772,6 +847,7 @@
   <div id="hud">
     <div id="hudRight">
       <div id="foulBox" style="visibility:hidden">お手つき <span class="dot" id="foul1"></span><span class="dot" id="foul2"></span></div>
+      <div id="endlessBox" aria-label="エンドレスの周回と獲得したお酒の数"></div>
       <button id="muteBtn" style="display:none" aria-label="音のオン・オフ">🔊</button>
     </div>
   </div>
@@ -788,6 +864,7 @@
     <div id="titleGlow"></div>
     <div id="pressGlow"></div>
     <div id="pressStartText" aria-hidden="true">PRESS START</div>
+    <button class="btn" id="endlessBtn">エンドレス</button>
     <button class="btn" id="hardBtn">ハードモード</button>
     <button class="btn sub" id="recordsBtn">記録</button>
     <button id="titleCycleBtn" aria-label="タイトル画像を変更">🖼️</button>
@@ -853,6 +930,17 @@
     </div>
   </div>
 
+  <div class="overlay" id="endlessEnd">
+    <div id="endlessEndCard">
+      <h2>エンドレス終了</h2>
+      <p id="endlessEndCount"></p>
+      <p id="endlessEndNew">★ NEW RECORD! ★</p>
+      <p id="endlessEndInfo"></p>
+      <div id="endlessEndDrinks" aria-label="直近に獲得したお酒"></div>
+      <button class="btn" id="endlessEndBtn">タイトルへ戻る</button>
+    </div>
+  </div>
+
   <div class="overlay" id="records">
     <div id="recordsCard">
       <h2>記録</h2>
@@ -866,6 +954,7 @@
           <ul class="bestList" id="bestHard"></ul>
         </div>
       </div>
+      <div id="recordsEndless">エンドレス 最大獲得数 <span class="val" id="recordsEndlessVal">--</span></div>
       <h3 class="endingHead">エンディング再生</h3>
       <div id="endingBtns"></div>
     </div>
@@ -961,6 +1050,9 @@
   var GOOD_END_SRC1 = window.HARD_ENDING_GOOD1_SRC || "assets/hard_ending_good1.jpg";
   var GOOD_END_SRC2 = window.HARD_ENDING_GOOD2_SRC || "assets/hard_ending_good2.jpg";
   var hardBtn = document.getElementById("hardBtn");
+  var endlessBtn = document.getElementById("endlessBtn");
+  var endlessBox = document.getElementById("endlessBox");
+  var endlessEndOv = document.getElementById("endlessEnd");
   var titleImg = document.getElementById("titleImg");
   var titleImgBlur = document.getElementById("titleImgBlur");
   var recordsBtn = document.getElementById("recordsBtn");
@@ -1178,13 +1270,25 @@
 
   var state = "title";
   var oppIndex = 0, fouls = 0, times = [];
-  // mode は "normal" / "hard"。oppIndex はどちらのモードでも
-  // 現在のステージ番号として使う
+  // mode は "normal" / "hard" / "endless"。oppIndex はどのモードでも
+  // 現在のステージ番号として使う(エンドレスでは周回内の位置)
   var mode = "normal";
   var hardResults = [];
+  // エンドレス: 周回(1始まり)と獲得したお酒(相手idの配列、獲得順)。
+  // 失敗した時点で終了し、獲得数が最大記録として保存される
+  var endlessLoop = 1, endlessDrinks = [];
+  var endlessEndShownAt = 0, endlessEndArmed = false;
+  var endlessNewBest = false;
   var hardEndShownAt = 0, hardEndArmed = false;
   function curStage(){
     return (mode === "hard") ? HARD_STAGES[oppIndex] : OPPONENTS[oppIndex];
+  }
+  // 現在の勝利判定しきい値(ms)。エンドレスはノーマルの秒数を基準に
+  // 周回ごとに各-0.03秒(2周目-30ms、3周目-60ms…)。下限は設けない
+  function curLimit(){
+    var base = curStage().limit;
+    if(mode === "endless") return base - (endlessLoop - 1) * 30;
+    return base;
   }
   // ハードモードはノーマルを一度クリアすると解放され、次回以降も
   // タイトルにボタンが出る。記録ボタンもハードモードの情報を含むので
@@ -1199,6 +1303,7 @@
   function updateHardBtn(){
     var unlocked = hardUnlocked();
     hardBtn.classList.toggle("show", unlocked);
+    endlessBtn.classList.toggle("show", unlocked);
     recordsBtn.classList.toggle("show", unlocked);
   }
   function saveCleared(){
@@ -1212,7 +1317,7 @@
   // bad(ハード回収0個) / mid(ハード回収1〜4個) / good(ハード回収5個)
   var RECORDS_KEY = "nomikiri_records_v1";
   function loadRecords(){
-    var rec = {best:{normal:{}, hard:{}}, seen:{}, titleImage:"default"};
+    var rec = {best:{normal:{}, hard:{}}, seen:{}, titleImage:"default", endlessBest:null};
     try{
       var raw = JSON.parse(localStorage.getItem(RECORDS_KEY) || "null");
       if(raw && typeof raw === "object"){
@@ -1222,6 +1327,8 @@
         }
         if(raw.seen && typeof raw.seen === "object") rec.seen = raw.seen;
         if(typeof raw.titleImage === "string") rec.titleImage = raw.titleImage;
+        if(typeof raw.endlessBest === "number" && raw.endlessBest >= 0)
+          rec.endlessBest = raw.endlessBest;
       }
     }catch(e){}
     return rec;
@@ -1237,6 +1344,18 @@
       rec.best[m][id] = reaction;
       saveRecords(rec);
     }
+  }
+  // エンドレスの最大獲得数を保存する。更新したかどうかを返す
+  // (初回は0個でも記録するが、NEW RECORD表示は1個以上で更新したときだけ)
+  function recordEndless(count){
+    var rec = loadRecords();
+    var prev = rec.endlessBest;
+    if(prev == null || count > prev){
+      rec.endlessBest = count;
+      saveRecords(rec);
+      return count > 0;
+    }
+    return false;
   }
   function markSeen(kind){
     var rec = loadRecords();
@@ -1310,7 +1429,14 @@
   function updateHud(){
     var hideHud = (state === "title" || state === "howto" || state === "records");
     // カットイン中はお手つき表示が目元に被るので隠す。クリア画面でも邪魔なので隠す(対峙・結果では表示)
-    document.getElementById("foulBox").style.visibility = (hideHud || state === "vs" || state === "clear" || mode === "hard") ? "hidden" : "visible";
+    document.getElementById("foulBox").style.visibility = (hideHud || state === "vs" || state === "clear" || mode === "hard" || mode === "endless") ? "hidden" : "visible";
+    // エンドレスの周回・獲得数は対峙〜結果の間だけHUD中央に出す
+    // (カットイン中は目元に被るので隠す)
+    var showEndlessBox = (mode === "endless" && !hideHud &&
+      state !== "vs" && state !== "clear" && state !== "endlessEnd");
+    endlessBox.classList.toggle("show", showEndlessBox);
+    if(showEndlessBox)
+      endlessBox.textContent = endlessLoop + "周目 🍶×" + endlessDrinks.length;
     muteBtn.style.display = hideHud ? "none" : "";
     // タイトルボタンはタイトル画面以外すべてで出す(あそびかた・会話・
     // エンディング含む。会話等でHUDが隠れてもこちらは残る)
@@ -1338,6 +1464,7 @@
     congratsBtn.classList.remove("show"); clearOv.classList.remove("hasCongrats");
     congratsOv.classList.remove("show"); congratsOpen = false; congratsArmed = false;
     hardEndOv.classList.remove("show");
+    endlessEndOv.classList.remove("show");
     talkOv.classList.remove("full");
     // 漂っているハートも消す(会話・クリア画面からタイトルへ戻ったときに
     // タイトル画面の上に残らないように)
@@ -1446,13 +1573,20 @@
     "<li>雪奈より速くお酒を回収できたら勝ち</li>" +
     "<li>お手つきは即負け。勝っても負けても次へ進むよ</li>" +
     "<li>回収した数で結末が変わる…！</li>";
+  var HOWTO_ENDLESS_INTRO = "失敗するまで無限ループ！<br>何個のお酒を確保できるかな？";
+  var HOWTO_ENDLESS_RULES = "<li><strong>「！」が出たら</strong>画面をタップ！</li>" +
+    "<li>周回ごとに相手が速くなるよ</li>" +
+    "<li>お手つきは即負け、コンティニューなし</li>" +
+    "<li>確保したお酒の数が記録になるよ</li>";
   function showHowto(m){
     // タイトル画面のタップで遷移したとき、出現するタイトルボタンへの
     // click貫通を防ぐ
     guardButtons(500);
-    mode = (m === "hard") ? "hard" : "normal";
-    howtoIntro.innerHTML = (mode === "hard") ? HOWTO_HARD_INTRO : HOWTO_NORMAL_INTRO;
-    howtoRules.innerHTML = (mode === "hard") ? HOWTO_HARD_RULES : HOWTO_NORMAL_RULES;
+    mode = (m === "hard" || m === "endless") ? m : "normal";
+    howtoIntro.innerHTML = (mode === "hard") ? HOWTO_HARD_INTRO :
+      (mode === "endless") ? HOWTO_ENDLESS_INTRO : HOWTO_NORMAL_INTRO;
+    howtoRules.innerHTML = (mode === "hard") ? HOWTO_HARD_RULES :
+      (mode === "endless") ? HOWTO_ENDLESS_RULES : HOWTO_NORMAL_RULES;
     state = "howto";
     titleOv.classList.remove("show");
     howtoOv.classList.remove("show");
@@ -1556,7 +1690,7 @@
     state = "records";
     titleOv.classList.remove("show"); howtoOv.classList.remove("show");
     vsOv.classList.remove("show"); clearOv.classList.remove("show");
-    talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
+    talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); endlessEndOv.classList.remove("show");
     resetActors(); setBanner("");
     yukinaEl.style.visibility = "hidden";
     opponentEl.style.visibility = "hidden";
@@ -1566,6 +1700,8 @@
     var rec = loadRecords();
     renderBestList(document.getElementById("bestNormal"), OPPONENTS, rec.best.normal);
     renderBestList(document.getElementById("bestHard"), HARD_STAGES, rec.best.hard);
+    document.getElementById("recordsEndlessVal").textContent =
+      (rec.endlessBest == null) ? "--" : "🍶×" + rec.endlessBest + "個";
     var btns = document.getElementById("endingBtns");
     btns.innerHTML = "";
     ENDINGS.forEach(function(en){
@@ -1616,7 +1752,8 @@
     guardButtons(500);
     mode = "normal";
     oppIndex = 0; times = []; ownedDrinks = [];
-    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); recordsOv.classList.remove("show");
+    endlessLoop = 1; endlessDrinks = []; endlessNewBest = false;
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); endlessEndOv.classList.remove("show"); recordsOv.classList.remove("show");
     startMatch();
   }
 
@@ -1624,7 +1761,20 @@
     guardButtons(500);
     mode = "hard";
     oppIndex = 0; times = []; ownedDrinks = []; hardResults = [];
-    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); recordsOv.classList.remove("show");
+    endlessLoop = 1; endlessDrinks = []; endlessNewBest = false;
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); endlessEndOv.classList.remove("show"); recordsOv.classList.remove("show");
+    startMatch();
+  }
+
+  // エンドレス: 雪奈(左)でコハク→遥→すずは→閑音→雪歩→コハク…と
+  // 無限ループ。お手つき即負け・コンティニュー不可で、
+  // 失敗した時点で獲得数が記録になる
+  function startEndlessGame(){
+    guardButtons(500);
+    mode = "endless";
+    oppIndex = 0; times = []; ownedDrinks = []; hardResults = [];
+    endlessLoop = 1; endlessDrinks = []; endlessNewBest = false;
+    titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); endlessEndOv.classList.remove("show"); recordsOv.classList.remove("show");
     startMatch();
   }
 
@@ -1640,13 +1790,14 @@
     stopKoto(0.05);
     stopEnding(0.25);
     mode = "normal"; hardResults = [];
+    endlessLoop = 1; endlessDrinks = []; endlessNewBest = false;
     oppIndex = 0; fouls = 0; times = []; ownedDrinks = [];
     retrying = false;
     replaying = false;
     congratsFromRecords = false;
     state = "title";
     howtoOv.classList.remove("show"); vsOv.classList.remove("show");
-    clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show");
+    clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); endlessEndOv.classList.remove("show");
     recordsOv.classList.remove("show");
     resetActors(); setBanner("");
     setYukina("wait");
@@ -1687,7 +1838,9 @@
     // ハードのカットイン画像だけ左右反転(名前プレートはそのまま)
     vsOv.classList.toggle("hardFlip", mode === "hard");
     document.getElementById("vsInfo").textContent =
-      (oppIndex+1) + "人目 " + o.name;
+      (mode === "endless")
+        ? endlessLoop + "周目 " + o.name + " 🍶×" + endlessDrinks.length
+        : (oppIndex+1) + "人目 " + o.name;
     updateHud();
     vsOv.classList.remove("show");
     void vsOv.offsetWidth;
@@ -1756,17 +1909,23 @@
       el.classList.remove("lunge");
       el.classList.add("swapped"); el.classList.add("result");
     });
-    // 雪歩に勝ったときは約2秒間、勝利ポーズ(と背景・ハート)だけを見せる
-    var yukihoWin = (won && o.id === "yukiho");
+    // 雪歩に勝ったときは約2秒間、勝利ポーズ(と背景・ハート)だけを見せる。
+    // エンドレスでは雪歩勝利も通常の勝利扱いで、次周へそのまま進む
+    var yukihoWin = (won && o.id === "yukiho" && mode !== "endless");
     // 中央のお酒は通常消えるが、雪歩勝利時だけウイスキーをそのまま残し、
     // 勝利ポーズ(抱きしめ)よりも手前に表示する
     if(!yukihoWin) drinkEl.style.visibility = "hidden";
     else drinkEl.classList.add("front");
     if(won){
-      times[oppIndex] = reaction;
-      recordBest("normal", o.id, reaction);
-      ownedDrinks.push({id:o.id, used:false});
-      if(o.id === "yukiho"){
+      if(mode === "endless"){
+        // 最速記録・コンティニュー用のお酒には混ぜず、獲得数だけ数える
+        endlessDrinks.push(o.id);
+      }else{
+        times[oppIndex] = reaction;
+        recordBest("normal", o.id, reaction);
+        ownedDrinks.push({id:o.id, used:false});
+      }
+      if(o.id === "yukiho" && mode !== "endless"){
         yukinaEl.style.visibility = "hidden";
         opponentEl.style.visibility = "hidden";
         shadowL.style.visibility = "hidden";
@@ -1775,8 +1934,16 @@
         winPose.classList.add("show");
         hearts();
       }else{
+        // エンドレスの雪歩勝利も通常の勝利扱い(抱きしめ演出・ハート・
+        // 2秒表示は無し)。勝利ポーズ素材に雪歩も描かれているため、
+        // 相手の倒れポーズは出さずに隠して二重表示を避ける
         setYukina("win_"+o.id);
-        opponentImg.src = oppSrc(o.id, "fall");
+        if(mode === "endless" && o.id === "yukiho"){
+          opponentEl.style.visibility = "hidden";
+          shadowL.style.visibility = "hidden";
+        }else{
+          opponentImg.src = oppSrc(o.id, "fall");
+        }
       }
       sfx.win();
       if(yukihoWin){
@@ -1786,6 +1953,8 @@
         setBanner("雪奈の勝ち! " + fmt(reaction) + "<small>" + o.winLine + "</small>");
       }
     }else{
+      if(mode === "endless")
+        endlessNewBest = recordEndless(endlessDrinks.length);
       setYukina("fall");
       opponentImg.src = oppSrc(o.id, "grab");
       sfx.lose();
@@ -1802,7 +1971,20 @@
         hudEl.classList.remove("uiHidden");
         setBanner("雪奈の勝ち! " + fmt(reaction) + "<small>" + o.winLine + "</small>");
       }
-      if(won){
+      if(mode === "endless"){
+        if(won){
+          var wraps = (oppIndex >= OPPONENTS.length - 1);
+          showBtns([{label: wraps ? (endlessLoop + 1) + "周目へ ▶" : "次の相手へ ▶",
+            fn: function(){
+              oppIndex++;
+              if(oppIndex >= OPPONENTS.length){ oppIndex = 0; endlessLoop++; }
+              startMatch();
+            }}]);
+        }else{
+          // コンティニュー不可。獲得数の結果画面へ進むだけ
+          showBtns([{label:"結果を見る ▶", fn: showEndlessEnd}]);
+        }
+      }else if(won){
         if(oppIndex >= OPPONENTS.length - 1){
           showBtns([{label:"クリア画面へ", corner:true, fn: startTalk}]);
         }else{
@@ -1817,6 +1999,50 @@
         ]);
       }
     }, yukihoWin ? 2000 : 380);
+  }
+
+  // エンドレス終了画面。獲得したお酒の数を大きく出し、到達周回と
+  // 最大記録を添える。お酒アイコンは直近5個分だけ並べる
+  function showEndlessEnd(){
+    clearTimers();
+    state = "endlessEnd";
+    endlessEndShownAt = performance.now();
+    endlessEndArmed = false;
+    var count = endlessDrinks.length;
+    var reachedLoop = endlessLoop;
+    var reachedName = OPPONENTS[oppIndex].name;
+    resetActors(); setBanner("");
+    yukinaEl.style.visibility = "hidden";
+    opponentEl.style.visibility = "hidden";
+    drinkEl.style.visibility = "hidden";
+    shadowL.style.visibility = "hidden";
+    shadowR.style.visibility = "hidden";
+    document.getElementById("endlessEndCount").innerHTML =
+      '<span class="num">' + count + '</span>個のお酒を確保！';
+    document.getElementById("endlessEndNew").classList.toggle("show", endlessNewBest);
+    var rec = loadRecords();
+    document.getElementById("endlessEndInfo").textContent =
+      reachedLoop + "周目 " + reachedName + "で終了" +
+      (rec.endlessBest != null ? "　最大記録 🍶×" + rec.endlessBest + "個" : "");
+    var drinksEl = document.getElementById("endlessEndDrinks");
+    drinksEl.innerHTML = "";
+    if(count > 5){
+      var more = document.createElement("span");
+      more.className = "more"; more.textContent = "…";
+      drinksEl.appendChild(more);
+    }
+    endlessDrinks.slice(-5).forEach(function(id){
+      var im = document.createElement("img");
+      im.src = "assets/drink_" + id + ".png";
+      var o = OPPONENTS.filter(function(x){ return x.id === id; })[0];
+      im.alt = o ? o.drink : "";
+      drinksEl.appendChild(im);
+    });
+    endlessEndOv.classList.remove("show");
+    void endlessEndOv.offsetWidth;
+    endlessEndOv.classList.add("show");
+    if(count > 0) hearts();
+    updateHud();
   }
 
   // ハードモードの結果表示。フラッシュの裏で左右を入れ替え
@@ -1962,7 +2188,7 @@
     if(state !== "signal") return;
     state = "anim"; clearTimers();
     var o = curStage();
-    var won = (reaction !== null && reaction < o.limit);
+    var won = (reaction !== null && reaction < curLimit());
     signal.classList.remove("show");
     reachThenFlash(function(){
       if(mode === "hard") showResultHard(won, reaction);
@@ -1971,6 +2197,18 @@
   }
 
   function foul(){
+    // エンドレスはお手つき即負けで即終了(コンティニュー不可)
+    if(mode === "endless"){
+      clearTimers();
+      stopKoto(0.08);
+      sfx.foul();
+      state = "anim";
+      yukinaEl.classList.remove("bob");
+      reachThenFlash(function(){
+        showResult(false, null, "お手つき! 終了…");
+      });
+      return;
+    }
     // ハードモードはお手つき即負け(そのステージ回収失敗)
     if(mode === "hard"){
       clearTimers();
@@ -2208,7 +2446,9 @@
     ensureAudio();
     if(state === "title"){ showHowto("normal"); }
     else if(state === "howto"){
-      if(mode === "hard") startHardGame(); else startGame();
+      if(mode === "hard") startHardGame();
+      else if(mode === "endless") startEndlessGame();
+      else startGame();
     }
     else if(state === "stance"){ foul(); }
     else if(state === "signal"){
@@ -2269,8 +2509,9 @@
   document.addEventListener("keydown", function(e){
     // 回転ボタンにフォーカスがあるときは、ボタンの通常のキー操作に任せる
     if(e.target === rotateBtn || e.target === hardBtn || e.target === titleBtn ||
-       e.target === recordsBtn || e.target === titleCycleBtn || state === "records" ||
-       e.target === document.getElementById("hardEndBtn")) return;
+       e.target === endlessBtn || e.target === recordsBtn || e.target === titleCycleBtn || state === "records" ||
+       e.target === document.getElementById("hardEndBtn") ||
+       e.target === document.getElementById("endlessEndBtn")) return;
     if(e.code === "Space" || e.code === "Enter" || e.key === " " || e.key === "Enter"){
       if(congratsOpen){
         e.preventDefault();
@@ -2323,6 +2564,13 @@
     showHowto("hard");
   });
 
+  endlessBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  endlessBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    ensureAudio();
+    showHowto("endless");
+  });
+
   recordsBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
   recordsBtn.addEventListener("click", function(e){
     e.stopPropagation();
@@ -2349,6 +2597,19 @@
     e.stopPropagation();
     if(e.detail !== 0 && !hardEndArmed) return;
     hardEndArmed = false;
+    ensureAudio(); backToTitle();
+  });
+
+  var endlessEndBtn = document.getElementById("endlessEndBtn");
+  endlessEndBtn.addEventListener("pointerdown", function(e){
+    e.stopPropagation();
+    // 表示直後(0.9秒以内)の押下は、前のボタンを押した勢いとして無効化する
+    endlessEndArmed = (performance.now() - endlessEndShownAt > 900);
+  });
+  endlessEndBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    if(e.detail !== 0 && !endlessEndArmed) return;
+    endlessEndArmed = false;
     ensureAudio(); backToTitle();
   });
 
