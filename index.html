@@ -1263,6 +1263,20 @@
   // ボタンを押したタップの勢いで即閉じてしまわないよう、
   // 表示直後(0.5秒以内)のタップでは閉じない
   var congratsOpen = false, congratsShownAt = 0, congratsArmed = false;
+  // 画面遷移直後のボタン誤爆ガード。会話送りの最終タップで記録画面に
+  // 戻ったときなど、遷移を引き起こしたタップのclickが遷移先画面の
+  // ボタンに当たって即実行されてしまうのを防ぐ。
+  // guardButtons() で遷移直後0.5秒間すべてのボタンclickを止めるほか、
+  // ボタン自身へのpointerdownから始まっていないclick(出現前から
+  // 始まっていたタップの貫通。長押ししてから離した場合も含む)は
+  // 時間によらず止める(判定は下部のdocument clickリスナー)。
+  // キーボード操作(detail=0)は貫通判定の対象外だが、
+  // 遷移直後0.5秒のガード中は止める
+  var inputGuardUntil = 0;
+  var lastPointerDownTarget = null, lastPointerDownId = null;
+  function guardButtons(ms){
+    inputGuardUntil = Math.max(inputGuardUntil, performance.now() + (ms || 500));
+  }
   // 待機ポーズは対戦相手ごとに差し替える(コハク戦は素顔の yukina_wait、
   // 以降は段階的に赤い yukina_wait_<相手id>)。お手つき後の仕切り直しでも
   // stance() 経由でその相手用の待機ポーズに戻る
@@ -1429,6 +1443,9 @@
     "<li>お手つきは即負け。勝っても負けても次へ進むよ</li>" +
     "<li>回収した数で結末が変わる…！</li>";
   function showHowto(m){
+    // タイトル画面のタップで遷移したとき、出現するタイトルボタンへの
+    // click貫通を防ぐ
+    guardButtons(500);
     mode = (m === "hard") ? "hard" : "normal";
     howtoIntro.innerHTML = (mode === "hard") ? HOWTO_HARD_INTRO : HOWTO_NORMAL_INTRO;
     howtoRules.innerHTML = (mode === "hard") ? HOWTO_HARD_RULES : HOWTO_NORMAL_RULES;
@@ -1521,8 +1538,12 @@
     });
   }
   // 記録画面: 最速記録一覧と、見たことのあるエンディングの再生ボタン。
-  // 未見のエンディングはグレーで押せない
-  function showRecords(){
+  // 未見のエンディングはグレーで押せない。
+  // エンディング再生から戻ったとき(fromEnding)は、戻るきっかけの
+  // 最終タップが再生ボタンに当たって即再実行されないよう、
+  // 0.5秒間ボタン入力を受け付けない
+  function showRecords(fromEnding){
+    if(fromEnding) guardButtons(500);
     clearTimers();
     stopKoto(0.05);
     stopEnding(0.2);
@@ -1586,6 +1607,9 @@
   }
 
   function startGame(){
+    // あそびかたのタップで開始したとき、出現する音量ボタン等への
+    // click貫通を防ぐ
+    guardButtons(500);
     mode = "normal";
     oppIndex = 0; times = []; ownedDrinks = [];
     titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); recordsOv.classList.remove("show");
@@ -1593,6 +1617,7 @@
   }
 
   function startHardGame(){
+    guardButtons(500);
     mode = "hard";
     oppIndex = 0; times = []; ownedDrinks = []; hardResults = [];
     titleOv.classList.remove("show"); howtoOv.classList.remove("show"); clearOv.classList.remove("show"); talkOv.classList.remove("show"); hardEndOv.classList.remove("show"); recordsOv.classList.remove("show");
@@ -1604,6 +1629,9 @@
   // 回転状態(body.rotated)は維持し、回転ボタンは
   // タイトルオーバーレイと一緒に再び表示される
   function backToTitle(){
+    // 戻った直後、タイトル画面のボタン(ハードモード・記録等)が
+    // 勢いのタップで即実行されないよう0.5秒間受け付けない
+    guardButtons(500);
     clearTimers();
     stopKoto(0.05);
     stopEnding(0.25);
@@ -2116,7 +2144,7 @@
       talkOv.classList.remove("show");
       talkOv.classList.remove("full");
       talkImg.classList.remove("swapImg");
-      if(wasReplaying) showRecords();
+      if(wasReplaying) showRecords(true);
       else if(finishedKind === "bad" || finishedKind === "mid" || finishedKind === "good2") showHardEndingCard();
       else showClear();
     }else{
@@ -2187,16 +2215,41 @@
   // パーフェクトイラストを閉じる。記録画面から再生したときは
   // スコア画面ではなく記録画面に戻る
   function closeCongrats(){
+    // 閉じるタップが戻り先(記録画面の再生ボタン/スコア画面の
+    // ボタン)に当たって即実行されないよう0.5秒間受け付けない
+    guardButtons(500);
     stopEnding(0.2);
     congratsOv.classList.remove("show");
     congratsOpen = false;
     if(congratsFromRecords){
       congratsFromRecords = false;
-      showRecords();
+      showRecords(true);
     }else{
       congratsBtn.focus();
     }
   }
+  // ボタン誤爆ガードの判定。pointerdownの対象を記録しておき、
+  // ボタンへのclickが「そのボタン自身へのpointerdown」から
+  // 始まっていない場合は、遷移前画面へのタップの貫通として止める
+  // (会話送りの最終タップ→記録画面の再生ボタン等)。
+  // 遷移直後0.5秒のガード中(guardButtons)はキーボード操作含め止める
+  document.addEventListener("pointerdown", function(e){
+    lastPointerDownTarget = e.target;
+    lastPointerDownId = (e.pointerId != null) ? e.pointerId : null;
+  }, true);
+  document.addEventListener("click", function(e){
+    var btn = (e.target && e.target.closest) ? e.target.closest("button") : null;
+    if(!btn) return;
+    var clickThrough = e.detail !== 0 && lastPointerDownTarget &&
+      (e.pointerId == null || lastPointerDownId == null ||
+       e.pointerId === lastPointerDownId) &&
+      !(lastPointerDownTarget.closest &&
+        lastPointerDownTarget.closest("button") === btn);
+    if(clickThrough || performance.now() < inputGuardUntil){
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
   /* 横向き・縦向きどちらでも、ステージ外の余白を含め
      画面のどこをタップしても判定されるようにする */
   document.addEventListener("pointerdown", function(e){
