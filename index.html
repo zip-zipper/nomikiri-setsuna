@@ -305,6 +305,13 @@
     filter:drop-shadow(0 .8cqh 1cqh rgba(43,23,16,.45));
   }
   #title.custom #titleLogo{display:block}
+  /* パーフェクト画像とハードC2枚目画像では、ロゴを画面中央下部に
+     少し大きめで出す。下部のPRESS START点滅(bottom:6.5cqh)と
+     重ならないよう、そのすぐ上に底辺を置く */
+  #title.custom.logoBottom #titleLogo{
+    left:50%;top:auto;bottom:17.8cqh;transform:translateX(-50%);
+    width:min(56cqw,80cqh);
+  }
   /* 画像内、下部中央バナーの PRESS START(横36〜62%・縦87〜93%)に
      重ねる点滅グロー。screen合成で文字自体が明滅して見える */
   #pressGlow{
@@ -1431,6 +1438,8 @@
     titleImg.alt = img.alt;
     titleImgBlur.src = img.src;
     titleOv.classList.toggle("custom", img.id !== "default");
+    // パーフェクトとハードC2枚目だけロゴを中央下部へ(他は左上・小さめ)
+    titleOv.classList.toggle("logoBottom", img.id === "perfect" || img.id === "good2");
     titleCycleBtn.classList.toggle("show", allEndingsSeen(rec));
     titleCycleBtn.setAttribute("aria-label",
       "タイトル画像を変更(現在:" + img.label + ")");
