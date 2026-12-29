@@ -1046,7 +1046,7 @@
   // 上の limit が本来の値(ノーマル: コハク400/遥370/すずは330/閑音290/雪歩260、
   // ハード: 雪歩340/閑音310/すずは280/遥250/コハク220 ms)。
   // テストプレイ中のため現在 +1000ms。終了したら 0 に戻す。
-  var TEST_LIMIT_BONUS_MS = 1000;
+  var TEST_LIMIT_BONUS_MS = 0;
   OPPONENTS.concat(HARD_STAGES).forEach(function(o){
     o.limit += TEST_LIMIT_BONUS_MS;
   });
