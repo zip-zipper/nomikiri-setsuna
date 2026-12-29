@@ -1,6 +1,6 @@
 // 雪奈呑み切り PWA service worker
 // 更新時は CACHE_VERSION を上げること(古いキャッシュは activate で削除される)
-const CACHE_VERSION = 'v19';
+const CACHE_VERSION = 'v20';
 const CACHE_NAME = 'nomikiri-yukina-' + CACHE_VERSION;
 const PRECACHE_URLS = [
   "./",
