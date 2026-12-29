@@ -345,6 +345,29 @@
     font-size:4.4cqh;padding:1.6cqh min(4cqw,7.1cqh);
   }
   #recordsBtn.show{display:block}
+  /* タイトル画像の切り替えボタンは回転ボタン(右下)の左隣。
+     全エンディング既見で解放されたときだけ表示され、押すごとに
+     候補が順に切り替わる。ラベルには現在の画像名を出す。
+     見た目は回転ボタンと揃える */
+  #titleCycleBtn{
+    position:absolute;bottom:2.2cqh;z-index:2;display:none;
+    right:calc(2.4cqw + max(9cqh,44px) + 1.6cqw);
+    pointer-events:auto;min-height:44px;height:9cqh;border-radius:999px;
+    border:.45cqh solid rgba(255,246,232,.9);background:rgba(74,44,32,.82);color:#ffe9d2;
+    font-family:inherit;font-size:3.8cqh;font-weight:800;letter-spacing:.04em;
+    cursor:pointer;align-items:center;gap:1cqw;padding:0 min(3cqw,5.3cqh);
+    white-space:nowrap;
+  }
+  #titleCycleBtn.show{display:flex}
+  #titleCycleBtn svg{width:4.6cqh;height:4.6cqh;flex:none;display:block}
+  /* 縦向きではステージが小さく、下段に並べるとPRESS STARTの帯と
+     重なるため、回転ボタンの上に積む */
+  @media (orientation:portrait){
+    #titleCycleBtn{
+      right:2.4cqw;
+      bottom:calc(2.2cqh + max(9cqh,44px) + 1.6cqh);
+    }
+  }
 
   /* 記録画面: 最速記録(ノーマル/ハード)とエンディング再生 */
   #records{background:rgba(30,12,6,.55)}
@@ -383,33 +406,6 @@
      ステージ高さ基準で抑える(.btnの48px固定だと溢れる) */
   .endingBtn{font-size:3.9cqh;padding:1.4cqh min(3cqw,5.3cqh);min-height:min(48px,10.5cqh)}
   .endingBtn:disabled{box-shadow:0 .6cqh 0 #4d1024}
-  /* タイトル画像の選択欄。全エンディング既見で解放されるまで出さない */
-  #titleImageSection{display:none}
-  #titleImageSection.show{display:block}
-  #titleImageBtns{
-    display:flex;flex-wrap:wrap;justify-content:center;gap:1.4cqh min(1.4cqw,2.5cqh);
-  }
-  .titleImageBtn{
-    pointer-events:auto;cursor:pointer;font-family:inherit;
-    width:min(11.2cqw,19.9cqh);padding:.6cqh;
-    background:#fff;border:.45cqh solid #e3cdb2;border-radius:2cqh;
-    transition:border-color .15s ease, box-shadow .15s ease;
-  }
-  .titleImageBtn img{
-    display:block;width:100%;aspect-ratio:16/9;object-fit:cover;
-    border-radius:1.3cqh;pointer-events:none;
-  }
-  .titleImageBtn span{
-    display:block;margin-top:.55cqh;white-space:nowrap;
-    font-size:2.6cqh;font-weight:800;line-height:1.2;color:var(--ink);
-  }
-  .titleImageBtn.selected{
-    border-color:var(--wine);
-    box-shadow:0 0 0 .35cqh #f3c48d,0 .8cqh 1.6cqh rgba(60,30,10,.3);
-  }
-  .titleImageBtn.selected span{color:var(--wine)}
-  .titleImageBtn.selected span::before{content:"✓"}
-
   #howto{background:rgba(30,12,6,.48)}
   #howtoCard{
     position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
@@ -734,7 +730,6 @@
     #pressGlow{animation:none;opacity:.35}
     #titleGlow{animation:none;opacity:.3}
     #pressStartText{animation:none;opacity:.95}
-    .titleImageBtn{transition:none}
     #howto.show #howtoCard{animation:none}
     #howtoStart{animation:none}
     #ownedDrinks img{transition:none}
@@ -778,6 +773,7 @@
     <div id="pressStartText" aria-hidden="true">PRESS START</div>
     <button class="btn" id="hardBtn">ハードモード</button>
     <button class="btn sub" id="recordsBtn">記録</button>
+    <button id="titleCycleBtn" aria-label="タイトル画像を変更"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="2"/><circle cx="8.6" cy="9.6" r="1.7"/><path d="m4.5 17.5 5-4.6 3.4 3.1 3-2.7 3.6 3.4"/></svg><span id="titleCycleLabel">通常</span></button>
     <button id="rotateBtn" aria-label="画面を回転" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M21 2.5v4.5h-4.5"/></svg></button>
   </div>
 
@@ -855,10 +851,6 @@
       </div>
       <h3 class="endingHead">エンディング再生</h3>
       <div id="endingBtns"></div>
-      <div id="titleImageSection">
-        <h3 class="endingHead">タイトル画像</h3>
-        <div id="titleImageBtns"></div>
-      </div>
     </div>
   </div>
 
@@ -952,6 +944,8 @@
   var titleImg = document.getElementById("titleImg");
   var titleImgBlur = document.getElementById("titleImgBlur");
   var recordsBtn = document.getElementById("recordsBtn");
+  var titleCycleBtn = document.getElementById("titleCycleBtn");
+  var titleCycleLabel = document.getElementById("titleCycleLabel");
   var recordsOv = document.getElementById("records");
   var hardEndOv = document.getElementById("hardEnd");
   var howtoIntro = document.getElementById("howtoIntro");
@@ -1390,8 +1384,9 @@
     {kind:"mid",     label:"ハードB"},
     {kind:"good",    label:"ハードC"}
   ];
-  // タイトル画像の候補。全エンディング(5種)を見ると記録画面で
-  // 選べるようになる。ハードCはイラストが2枚あるので両方出す。
+  // タイトル画像の候補。全エンディング(5種)を見るとタイトル画面の
+  // ボタンで順に切り替えられるようになる。ハードCはイラストが
+  // 2枚あるので両方出す。
   // ハードのエンディング画像は公開版では base64 の別ファイルから
   // 読む既存方式(BAD_END_SRC 等)をそのまま使う
   var TITLE_IMAGES = [
@@ -1420,26 +1415,30 @@
     return found || TITLE_IMAGES[0];
   }
   // 選択中のタイトル画像をタイトル画面へ反映する。
-  // エンディング画像のときは .custom で PRESS START の点滅表示に切り替わる
+  // エンディング画像のときは .custom で PRESS START の点滅表示に切り替わる。
+  // 切り替えボタンは全エンディング既見のときだけ出し、
+  // ラベルに現在の画像名を表示する
   function applyTitleImage(){
-    var img = currentTitleImage(loadRecords());
+    var rec = loadRecords();
+    var img = currentTitleImage(rec);
     titleImg.src = img.src;
     titleImg.alt = img.alt;
     titleImgBlur.src = img.src;
     titleOv.classList.toggle("custom", img.id !== "default");
+    titleCycleBtn.classList.toggle("show", allEndingsSeen(rec));
+    titleCycleLabel.textContent = img.label;
+    titleCycleBtn.setAttribute("aria-label",
+      "タイトル画像を変更(現在:" + img.label + ")");
   }
-  function selectTitleImage(id){
+  // タイトル画面のボタンで候補を順に切り替える
+  // (通常→ノーマル→パーフェクト→ハードA→B→C 1→C 2→通常…)
+  function cycleTitleImage(){
     var rec = loadRecords();
     if(!allEndingsSeen(rec)) return;
-    rec.titleImage = id;
+    var idx = TITLE_IMAGES.indexOf(currentTitleImage(rec));
+    rec.titleImage = TITLE_IMAGES[(idx + 1) % TITLE_IMAGES.length].id;
     saveRecords(rec);
     applyTitleImage();
-    var btns = document.querySelectorAll("#titleImageBtns .titleImageBtn");
-    Array.prototype.forEach.call(btns, function(b){
-      var selected = b.getAttribute("data-id") === id;
-      b.classList.toggle("selected", selected);
-      b.setAttribute("aria-pressed", selected ? "true" : "false");
-    });
   }
   function renderBestList(el, stages, best){
     el.innerHTML = "";
@@ -1492,35 +1491,6 @@
       });
       btns.appendChild(btn);
     });
-    // タイトル画像の選択欄は全エンディング既見のときだけ出す
-    var titleSection = document.getElementById("titleImageSection");
-    var unlocked = allEndingsSeen(rec);
-    titleSection.classList.toggle("show", unlocked);
-    var titleBtns = document.getElementById("titleImageBtns");
-    titleBtns.innerHTML = "";
-    if(unlocked){
-      var current = currentTitleImage(rec);
-      TITLE_IMAGES.forEach(function(t){
-        var btn = document.createElement("button");
-        btn.className = "titleImageBtn" + (t.id === current.id ? " selected" : "");
-        btn.setAttribute("data-id", t.id);
-        btn.setAttribute("aria-pressed", t.id === current.id ? "true" : "false");
-        btn.setAttribute("aria-label", "タイトル画像を「" + t.label + "」にする");
-        var im = document.createElement("img");
-        im.src = t.src; im.alt = "";
-        if(t.pos) im.style.objectPosition = t.pos;
-        var label = document.createElement("span");
-        label.textContent = t.label;
-        btn.appendChild(im); btn.appendChild(label);
-        btn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
-        btn.addEventListener("click", function(e){
-          e.stopPropagation();
-          ensureAudio();
-          selectTitleImage(t.id);
-        });
-        titleBtns.appendChild(btn);
-      });
-    }
     recordsOv.classList.remove("show");
     void recordsOv.offsetWidth;
     recordsOv.classList.add("show");
@@ -2162,7 +2132,7 @@
   document.addEventListener("keydown", function(e){
     // 回転ボタンにフォーカスがあるときは、ボタンの通常のキー操作に任せる
     if(e.target === rotateBtn || e.target === hardBtn || e.target === titleBtn ||
-       e.target === recordsBtn || state === "records" ||
+       e.target === recordsBtn || e.target === titleCycleBtn || state === "records" ||
        e.target === document.getElementById("hardEndBtn")) return;
     if(e.code === "Space" || e.code === "Enter" || e.key === " " || e.key === "Enter"){
       if(congratsOpen){
@@ -2221,6 +2191,15 @@
     e.stopPropagation();
     ensureAudio();
     showRecords();
+  });
+
+  // タイトル画像の切り替え(全エンディング既見で解放)。
+  // 押すごとに次の候補へ切り替わり、選択は保存される
+  titleCycleBtn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+  titleCycleBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    ensureAudio();
+    cycleTitleImage();
   });
 
   var hardEndBtn = document.getElementById("hardEndBtn");
