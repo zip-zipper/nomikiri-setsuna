@@ -268,6 +268,33 @@
     position:absolute;inset:0;width:100%;height:100%;
     object-fit:cover;object-position:center;display:block;
   }
+  /* タイトル画像をエンディングイラストに変更したとき用。
+     ノーマルのクリア会話イラストはほぼ正方形なので、切り取らず
+     全体を見せて両脇を同じ画像のぼかしで埋める(16:9の
+     エンディング画像ではぼかしはほぼ見えない) */
+  #titleImgBlur{
+    position:absolute;inset:0;width:100%;height:100%;display:none;
+    object-fit:cover;object-position:center;
+    filter:blur(3.2cqh) brightness(.72) saturate(1.1);
+    transform:scale(1.08);pointer-events:none;
+  }
+  #title.custom #titleImgBlur{display:block}
+  #title.custom #titleImg{object-fit:contain}
+  /* エンディング画像にはタイトル文字もPRESS STARTの帯も無いので、
+     通常タイトル用の発光(#titleGlow/#pressGlow)は消し、
+     代わりにPRESS STARTの文字自体を点滅表示する */
+  #title.custom #titleGlow,#title.custom #pressGlow{display:none}
+  #pressStartText{
+    position:absolute;left:50%;bottom:6.5cqh;transform:translateX(-50%);z-index:2;
+    display:none;pointer-events:none;white-space:nowrap;
+    font-size:5.2cqh;font-weight:900;letter-spacing:.14em;color:#fff6e8;
+    background:rgba(74,44,32,.55);border:.4cqh solid rgba(255,233,210,.85);
+    border-radius:999px;padding:1.2cqh min(3.4cqw,6cqh) 1.2cqh calc(min(3.4cqw,6cqh) + .14em);
+    text-shadow:0 .35cqh .7cqh rgba(40,18,4,.7);
+    animation:pressTextBlink 1.4s ease-in-out infinite;
+  }
+  #title.custom #pressStartText{display:block}
+  @keyframes pressTextBlink{0%,100%{opacity:.25}50%{opacity:1}}
   /* 画像内、下部中央バナーの PRESS START(横36〜62%・縦87〜93%)に
      重ねる点滅グロー。screen合成で文字自体が明滅して見える */
   #pressGlow{
@@ -356,6 +383,32 @@
      ステージ高さ基準で抑える(.btnの48px固定だと溢れる) */
   .endingBtn{font-size:3.9cqh;padding:1.4cqh min(3cqw,5.3cqh);min-height:min(48px,10.5cqh)}
   .endingBtn:disabled{box-shadow:0 .6cqh 0 #4d1024}
+  /* タイトル画像の選択欄。全エンディング既見で解放されるまで出さない */
+  #titleImageSection{display:none}
+  #titleImageSection.show{display:block}
+  #titleImageBtns{
+    display:flex;flex-wrap:wrap;justify-content:center;gap:1.4cqh min(1.4cqw,2.5cqh);
+  }
+  .titleImageBtn{
+    pointer-events:auto;cursor:pointer;font-family:inherit;
+    width:min(11.2cqw,19.9cqh);padding:.6cqh;
+    background:#fff;border:.45cqh solid #e3cdb2;border-radius:2cqh;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .titleImageBtn img{
+    display:block;width:100%;aspect-ratio:16/9;object-fit:cover;
+    border-radius:1.3cqh;pointer-events:none;
+  }
+  .titleImageBtn span{
+    display:block;margin-top:.55cqh;white-space:nowrap;
+    font-size:2.6cqh;font-weight:800;line-height:1.2;color:var(--ink);
+  }
+  .titleImageBtn.selected{
+    border-color:var(--wine);
+    box-shadow:0 0 0 .35cqh #f3c48d,0 .8cqh 1.6cqh rgba(60,30,10,.3);
+  }
+  .titleImageBtn.selected span{color:var(--wine)}
+  .titleImageBtn.selected span::before{content:"✓"}
 
   #howto{background:rgba(30,12,6,.48)}
   #howtoCard{
@@ -649,13 +702,15 @@
      タイトル画像は切り取らず全体を見せ、両脇は同じ画像のぼかしで埋める。
      発光位置は画像の実表示幅(高さ×1670/942≒177.3cqh)基準に合わせ直す */
   @media (orientation:landscape) and (min-aspect-ratio:16/9){
-    #title::before,#congrats::before{
+    #congrats::before{
       content:"";position:absolute;inset:-6cqh;pointer-events:none;
       background:center/cover no-repeat;
       filter:blur(3.2cqh) brightness(.72) saturate(1.1);
     }
-    #title::before{background-image:url(assets/title_v3.jpg)}
     #congrats::before{background-image:url(assets/congratulations.jpg)}
+    /* タイトル両脇のぼかしは、選択中のタイトル画像に追従する
+       #titleImgBlur を通常タイトルでも出す */
+    #titleImgBlur{display:block}
     #titleImg{object-fit:contain}
     #titleGlow{left:calc((100cqw - 177.3cqh) / 2 + 6.2cqh);width:95.7cqh}
     #pressGlow{left:calc((100cqw - 177.3cqh) / 2 + 49.7cqh);width:81.6cqh}
@@ -678,6 +733,8 @@
     #msgNext{animation:none}
     #pressGlow{animation:none;opacity:.35}
     #titleGlow{animation:none;opacity:.3}
+    #pressStartText{animation:none;opacity:.95}
+    .titleImageBtn{transition:none}
     #howto.show #howtoCard{animation:none}
     #howtoStart{animation:none}
     #ownedDrinks img{transition:none}
@@ -714,9 +771,11 @@
   <div id="ownedDrinks" aria-label="獲得したお酒"></div>
 
   <div class="overlay show" id="title" role="button" aria-label="タップしてあそびかたを表示">
+    <img id="titleImgBlur" src="assets/title_v3.jpg" alt="" aria-hidden="true">
     <img id="titleImg" src="assets/title_v3.jpg" alt="雪奈呑み切り！ 〜私まだまだ呑めますよ？〜 PRESS START">
     <div id="titleGlow"></div>
     <div id="pressGlow"></div>
+    <div id="pressStartText" aria-hidden="true">PRESS START</div>
     <button class="btn" id="hardBtn">ハードモード</button>
     <button class="btn sub" id="recordsBtn">記録</button>
     <button id="rotateBtn" aria-label="画面を回転" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M21 2.5v4.5h-4.5"/></svg></button>
@@ -796,6 +855,10 @@
       </div>
       <h3 class="endingHead">エンディング再生</h3>
       <div id="endingBtns"></div>
+      <div id="titleImageSection">
+        <h3 class="endingHead">タイトル画像</h3>
+        <div id="titleImageBtns"></div>
+      </div>
     </div>
   </div>
 
@@ -886,6 +949,8 @@
   var GOOD_END_SRC1 = window.HARD_ENDING_GOOD1_SRC || "assets/hard_ending_good1.jpg";
   var GOOD_END_SRC2 = window.HARD_ENDING_GOOD2_SRC || "assets/hard_ending_good2.jpg";
   var hardBtn = document.getElementById("hardBtn");
+  var titleImg = document.getElementById("titleImg");
+  var titleImgBlur = document.getElementById("titleImgBlur");
   var recordsBtn = document.getElementById("recordsBtn");
   var recordsOv = document.getElementById("records");
   var hardEndOv = document.getElementById("hardEnd");
@@ -1080,12 +1145,13 @@
     updateHardBtn();
   }
   // 記録(localStorage): 各モード・各ステージの最速反応時間(ms、勝った
-  // ときだけ)と、見たことのあるエンディングの既見フラグ。
+  // ときだけ)と、見たことのあるエンディングの既見フラグ、
+  // 選択中のタイトル画像(titleImage。全エンディング既見で解放)。
   // 既見は clear(ノーマルクリア会話) / perfect(パーフェクトイラスト) /
   // bad(ハード回収0個) / mid(ハード回収1〜4個) / good(ハード回収5個)
   var RECORDS_KEY = "nomikiri_records_v1";
   function loadRecords(){
-    var rec = {best:{normal:{}, hard:{}}, seen:{}};
+    var rec = {best:{normal:{}, hard:{}}, seen:{}, titleImage:"default"};
     try{
       var raw = JSON.parse(localStorage.getItem(RECORDS_KEY) || "null");
       if(raw && typeof raw === "object"){
@@ -1094,6 +1160,7 @@
           if(raw.best.hard) rec.best.hard = raw.best.hard;
         }
         if(raw.seen && typeof raw.seen === "object") rec.seen = raw.seen;
+        if(typeof raw.titleImage === "string") rec.titleImage = raw.titleImage;
       }
     }catch(e){}
     return rec;
@@ -1323,6 +1390,57 @@
     {kind:"mid",     label:"ハードB"},
     {kind:"good",    label:"ハードC"}
   ];
+  // タイトル画像の候補。全エンディング(5種)を見ると記録画面で
+  // 選べるようになる。ハードCはイラストが2枚あるので両方出す。
+  // ハードのエンディング画像は公開版では base64 の別ファイルから
+  // 読む既存方式(BAD_END_SRC 等)をそのまま使う
+  var TITLE_IMAGES = [
+    {id:"default", label:"通常", src:"assets/title_v3.jpg",
+     alt:"雪奈呑み切り！ 〜私まだまだ呑めますよ？〜 PRESS START"},
+    {id:"clear", label:"ノーマル", src:"assets/clear_hug.jpg", pos:"center 32%",
+     alt:"雪歩をぎゅっと抱きしめる雪奈"},
+    {id:"perfect", label:"パーフェクト", src:"assets/congratulations.jpg",
+     alt:"Congratulations！ お酒を手に集合する雪奈とViViD MATEの面々"},
+    {id:"bad", label:"ハードA", src:BAD_END_SRC,
+     alt:"瓶のお酒を呑む雪奈と、倒れるViViD MATEの面々"},
+    {id:"mid", label:"ハードB", src:MID_END_SRC,
+     alt:"雪歩に肩を回して瓶を持つ雪奈と、疲れ果てたViViD MATEの面々"},
+    {id:"good1", label:"ハードC 1", src:GOOD_END_SRC1,
+     alt:"カウンターでシェイカーを振る雪奈と、お茶とケーキを囲むViViD MATEの面々"},
+    {id:"good2", label:"ハードC 2", src:GOOD_END_SRC2,
+     alt:"ワイングラスとティーカップで乾杯する雪奈と雪歩"}
+  ];
+  function allEndingsSeen(rec){
+    return ENDINGS.every(function(en){ return !!rec.seen[en.kind]; });
+  }
+  // 現在のタイトル画像。未解放・不明なidのときは通常タイトルに戻す
+  function currentTitleImage(rec){
+    if(!allEndingsSeen(rec)) return TITLE_IMAGES[0];
+    var found = TITLE_IMAGES.filter(function(t){ return t.id === rec.titleImage; })[0];
+    return found || TITLE_IMAGES[0];
+  }
+  // 選択中のタイトル画像をタイトル画面へ反映する。
+  // エンディング画像のときは .custom で PRESS START の点滅表示に切り替わる
+  function applyTitleImage(){
+    var img = currentTitleImage(loadRecords());
+    titleImg.src = img.src;
+    titleImg.alt = img.alt;
+    titleImgBlur.src = img.src;
+    titleOv.classList.toggle("custom", img.id !== "default");
+  }
+  function selectTitleImage(id){
+    var rec = loadRecords();
+    if(!allEndingsSeen(rec)) return;
+    rec.titleImage = id;
+    saveRecords(rec);
+    applyTitleImage();
+    var btns = document.querySelectorAll("#titleImageBtns .titleImageBtn");
+    Array.prototype.forEach.call(btns, function(b){
+      var selected = b.getAttribute("data-id") === id;
+      b.classList.toggle("selected", selected);
+      b.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+  }
   function renderBestList(el, stages, best){
     el.innerHTML = "";
     stages.forEach(function(o){
@@ -1374,6 +1492,35 @@
       });
       btns.appendChild(btn);
     });
+    // タイトル画像の選択欄は全エンディング既見のときだけ出す
+    var titleSection = document.getElementById("titleImageSection");
+    var unlocked = allEndingsSeen(rec);
+    titleSection.classList.toggle("show", unlocked);
+    var titleBtns = document.getElementById("titleImageBtns");
+    titleBtns.innerHTML = "";
+    if(unlocked){
+      var current = currentTitleImage(rec);
+      TITLE_IMAGES.forEach(function(t){
+        var btn = document.createElement("button");
+        btn.className = "titleImageBtn" + (t.id === current.id ? " selected" : "");
+        btn.setAttribute("data-id", t.id);
+        btn.setAttribute("aria-pressed", t.id === current.id ? "true" : "false");
+        btn.setAttribute("aria-label", "タイトル画像を「" + t.label + "」にする");
+        var im = document.createElement("img");
+        im.src = t.src; im.alt = "";
+        if(t.pos) im.style.objectPosition = t.pos;
+        var label = document.createElement("span");
+        label.textContent = t.label;
+        btn.appendChild(im); btn.appendChild(label);
+        btn.addEventListener("pointerdown", function(e){ e.stopPropagation(); });
+        btn.addEventListener("click", function(e){
+          e.stopPropagation();
+          ensureAudio();
+          selectTitleImage(t.id);
+        });
+        titleBtns.appendChild(btn);
+      });
+    }
     recordsOv.classList.remove("show");
     void recordsOv.offsetWidth;
     recordsOv.classList.add("show");
@@ -1435,6 +1582,7 @@
     setYukina("wait");
     opponentImg.src = oppSrc("kohaku", "wait");
     drinkImg.src = "assets/drink_kohaku.png";
+    applyTitleImage();
     titleOv.classList.add("show");
     updateHardBtn();
     updateHud();
@@ -2088,6 +2236,7 @@
     ensureAudio(); backToTitle();
   });
 
+  applyTitleImage();
   updateHardBtn();
   setYukina("wait");
   opponentImg.src = oppSrc("kohaku", "wait");
