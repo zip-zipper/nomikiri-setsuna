@@ -880,6 +880,7 @@
 <script src="hard_ending_mid.js"></script>
 <script src="hard_ending_good.js"></script>
 <script src="title_logo.js"></script>
+<script src="se_foul.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1005,14 +1006,19 @@
   var audioCtx = null, muted = false;
   // フリー素材(効果音ラボ): カットイン「和太鼓でカカッ」/
   // 「！」合図「ビシッとツッコミ3」/ BGM代わり「琴の滑奏」/
-  // 勝利時「ちゃんちゃん♪1」/ 敗北時「ちゃんちゃん♪3」。
+  // 勝利時「ちゃんちゃん♪1」/ 敗北時「ちゃんちゃん♪3」/
+  // お手つき「水中で息を吐く1」(ブクッ。吐き戻しそうな顔に合わせた)。
+  // お手つき音は公開版(PWA)ではバイナリをpushできないため、
+  // base64 data URIを入れた別ファイル(se_foul.js)が
+  // window.SE_FOUL_SRC を定義し、そちらを優先する(既存方式)。
   // 合図音が読み込み待ちで遅れないよう、起動時に取得・デコードしておく。
   var SE_DEFS = {
     cutin:  {src:"assets/se_cutin.mp3",  gain:0.95},
     signal: {src:"assets/se_signal.mp3", gain:0.9},
     koto:   {src:"assets/se_koto.mp3",   gain:0.65},
     win:    {src:"assets/se_win.mp3",    gain:0.9},
-    lose:   {src:"assets/se_lose.mp3",   gain:0.9}
+    lose:   {src:"assets/se_lose.mp3",   gain:0.9},
+    foul:   {src:(window.SE_FOUL_SRC || "assets/se_foul.mp3"), gain:0.8}
   };
   var seBuffers = {}, seLoading = false, kotoVoice = null;
   function loadSamples(){
@@ -1099,7 +1105,7 @@
     signal: function(){ playSample("signal"); },
     win: function(){ playSample("win"); },
     lose: function(){ playSample("lose"); },
-    foul: function(){ tone(180,.3,"sawtooth",.14,0,120); },
+    foul: function(){ playSample("foul"); },
     grab: function(){ tone(520,.12,"sine",.16,0,880); }
   };
   var muteBtn = document.getElementById("muteBtn");
