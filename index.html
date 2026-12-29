@@ -881,6 +881,7 @@
 <script src="hard_ending_good.js"></script>
 <script src="title_logo.js"></script>
 <script src="se_foul.js"></script>
+<script src="se_endings.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1008,17 +1009,29 @@
   // 「！」合図「ビシッとツッコミ3」/ BGM代わり「琴の滑奏」/
   // 勝利時「ちゃんちゃん♪1」/ 敗北時「ちゃんちゃん♪3」/
   // お手つき「水中で息を吐く1」(ブクッ。吐き戻しそうな顔に合わせた)。
-  // お手つき音は公開版(PWA)ではバイナリをpushできないため、
-  // base64 data URIを入れた別ファイル(se_foul.js)が
-  // window.SE_FOUL_SRC を定義し、そちらを優先する(既存方式)。
+  // エンディング: ノーマル「チリン」/ パーフェクト「きらきら輝く3」/
+  // ハードA(回収0個)「ゴゴゴゴ」/ ハードB(1〜4個)「教会の祈り」/
+  // ハードC(5個)「きらきら輝く2」+ 乾杯タップ「グラスを合わせる」。
+  // お手つき音とエンディング音は公開版(PWA)ではバイナリを
+  // pushできないため、base64 data URIを入れた別ファイル
+  // (se_foul.js / se_endings.js)が window.SE_*_SRC を定義し、
+  // そちらを優先する(既存方式)。
   // 合図音が読み込み待ちで遅れないよう、起動時に取得・デコードしておく。
+  // gainは素材の音圧に合わせた調整値(ゴゴゴゴは持続音で大きいため抑えめ、
+  // チリンとグラスは減衰が速く小さいため少し大きめ)
   var SE_DEFS = {
     cutin:  {src:"assets/se_cutin.mp3",  gain:0.95},
     signal: {src:"assets/se_signal.mp3", gain:0.9},
     koto:   {src:"assets/se_koto.mp3",   gain:0.65},
     win:    {src:"assets/se_win.mp3",    gain:0.9},
     lose:   {src:"assets/se_lose.mp3",   gain:0.9},
-    foul:   {src:(window.SE_FOUL_SRC || "assets/se_foul.mp3"), gain:0.8}
+    foul:   {src:(window.SE_FOUL_SRC || "assets/se_foul.mp3"), gain:0.8},
+    endNormal:  {src:(window.SE_END_NORMAL_SRC  || "assets/se_end_normal.mp3"),  gain:1.05},
+    endPerfect: {src:(window.SE_END_PERFECT_SRC || "assets/se_end_perfect.mp3"), gain:0.9},
+    endBad:     {src:(window.SE_END_BAD_SRC     || "assets/se_end_bad.mp3"),     gain:0.55},
+    endMid:     {src:(window.SE_END_MID_SRC     || "assets/se_end_mid.mp3"),     gain:0.8},
+    endGood:    {src:(window.SE_END_GOOD_SRC    || "assets/se_end_good.mp3"),    gain:0.85},
+    cheers:     {src:(window.SE_CHEERS_SRC      || "assets/se_cheers.mp3"),      gain:1.1}
   };
   var seBuffers = {}, seLoading = false, kotoVoice = null;
   function loadSamples(){
@@ -1085,6 +1098,28 @@
     voice.gain.gain.linearRampToValueAtTime(0.0001, end);
     try{ voice.source.stop(end + 0.05); }catch(e){}
   }
+  // エンディング音は長い素材(ゴゴゴゴ約11秒・きらきら輝く2約14秒等)が
+  // あるため、再生中の音を保持して画面を離れるときにフェードアウトする。
+  // 次のエンディング音を鳴らすときも前の音を止めて二重にしない
+  var endingVoice = null;
+  function stopEnding(fadeSec){
+    if(!endingVoice || !audioCtx) { endingVoice = null; return; }
+    var voice = endingVoice; endingVoice = null;
+    try{
+      var t = audioCtx.currentTime, fade = Math.max(fadeSec || 0, 0.01);
+      voice.gain.gain.cancelScheduledValues(t);
+      voice.gain.gain.setValueAtTime(voice.gain.gain.value, t);
+      voice.gain.gain.linearRampToValueAtTime(0.0001, t + fade);
+      voice.source.stop(t + fade + 0.05);
+    }catch(e){}
+  }
+  function playEnding(name){
+    stopEnding(0.08);
+    endingVoice = playSample(name);
+    if(!endingVoice) return;
+    var voice = endingVoice;
+    voice.source.onended = function(){ if(endingVoice === voice) endingVoice = null; };
+  }
   // 初回タップ前にデコードまで済ませておく(再生自体はタップ後の解錠後)
   try{
     audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1113,7 +1148,7 @@
   muteBtn.addEventListener("click", function(e){
     e.stopPropagation(); ensureAudio();
     muted = !muted; muteBtn.textContent = muted ? "🔇" : "🔊";
-    if(muted) stopKoto(0.05);
+    if(muted){ stopKoto(0.05); stopEnding(0.05); }
   });
   // タイトルボタン(左上常設): どの画面からでも進行状態をリセットして
   // タイトルへ戻る(回転状態は backToTitle が維持する)。
@@ -1490,6 +1525,7 @@
   function showRecords(){
     clearTimers();
     stopKoto(0.05);
+    stopEnding(0.2);
     replaying = false;
     congratsFromRecords = false;
     state = "records";
@@ -1539,7 +1575,7 @@
       congratsOpen = true;
       congratsShownAt = performance.now();
       congratsOv.focus();
-      sfx.win();
+      playEnding("endPerfect");
       return;
     }
     replaying = true;
@@ -1570,6 +1606,7 @@
   function backToTitle(){
     clearTimers();
     stopKoto(0.05);
+    stopEnding(0.25);
     mode = "normal"; hardResults = [];
     oppIndex = 0; fouls = 0; times = []; ownedDrinks = [];
     retrying = false;
@@ -1883,8 +1920,9 @@
       list.appendChild(li);
     });
     hardEndOv.classList.add("show");
-    // 回収0個の敗北音はバッドエンド会話の開始時に鳴らすのでここでは鳴らさない
-    if(recovered >= HARD_STAGES.length){ hearts(); sfx.win(); }
+    // エンディング音は会話シーン開始時(全回収時は乾杯タップの
+    // グラス音も)に鳴らすので、カード表示では勝利音を重ねない
+    if(recovered >= HARD_STAGES.length) hearts();
     updateHud();
   }
 
@@ -2008,6 +2046,7 @@
     void talkOv.offsetWidth;
     talkOv.classList.add("show");
     showTalkLine();
+    playEnding("endNormal");
     hearts();
     later(hearts, 900);
   }
@@ -2036,7 +2075,7 @@
     markSeen("bad");
     startHardEndingTalk("bad", HARD_BAD_LINES, BAD_END_SRC,
       "瓶のお酒を呑む雪奈と、倒れるViViD MATEの面々");
-    sfx.lose();
+    playEnding("endBad");
   }
 
   // 1〜4個回収エンディング: 雪歩が雪奈を連れて帰る
@@ -2044,6 +2083,7 @@
     markSeen("mid");
     startHardEndingTalk("mid", HARD_MID_LINES, MID_END_SRC,
       "雪歩に肩を回して瓶を持つ雪奈と、疲れ果てたViViD MATEの面々");
+    playEnding("endMid");
   }
 
   // 5個全回収エンディング前半: 雪奈がみんなにごちそうする
@@ -2051,6 +2091,7 @@
     markSeen("good");
     startHardEndingTalk("good1", HARD_GOOD_LINES1, GOOD_END_SRC1,
       "カウンターでシェイカーを振る雪奈と、お茶とケーキを囲むViViD MATEの面々");
+    playEnding("endGood");
   }
 
   // 5個全回収エンディング後半: 画像を切り替えて雪奈と雪歩の乾杯へ
@@ -2071,12 +2112,18 @@
     talkIndex++;
     if(talkIndex >= talkLines.length){
       if(talkKind === "good1"){ startHardGoodTalk2(); return; }
+      var finishedKind = talkKind, wasReplaying = replaying;
       talkOv.classList.remove("show");
       talkOv.classList.remove("full");
       talkImg.classList.remove("swapImg");
-      if(replaying) showRecords();
-      else if(talkKind === "bad" || talkKind === "mid" || talkKind === "good2") showHardEndingCard();
+      if(wasReplaying) showRecords();
+      else if(finishedKind === "bad" || finishedKind === "mid" || finishedKind === "good2") showHardEndingCard();
       else showClear();
+      // ハードCの最後の「乾杯！」表示後のタップでグラスを合わせる音。
+      // 遷移先(カード/記録画面)の表示後に鳴らすことで、
+      // 記録画面へ戻る際のエンディング音停止に巻き込まれない。
+      // きらきら輝く2は playEnding 側でフェードアウトして重ならない
+      if(finishedKind === "good2") playEnding("cheers");
     }else{
       showTalkLine();
       if(talkKind === "clear" && talkLines[talkIndex].who === "雪奈") hearts();
@@ -2120,6 +2167,8 @@
       clearOv.classList.add("hasCongrats");
       congratsBtn.classList.add("show");
     }
+    // チリンがまだ鳴っていたら止めてから勝利音を鳴らし、二重にしない
+    stopEnding(0.15);
     hearts(); sfx.win();
     updateHud();
   }
@@ -2139,6 +2188,7 @@
   // パーフェクトイラストを閉じる。記録画面から再生したときは
   // スコア画面ではなく記録画面に戻る
   function closeCongrats(){
+    stopEnding(0.2);
     congratsOv.classList.remove("show");
     congratsOpen = false;
     if(congratsFromRecords){
@@ -2193,7 +2243,7 @@
     congratsOpen = true;
     congratsShownAt = performance.now();
     congratsOv.focus();
-    sfx.win();
+    playEnding("endPerfect");
   });
 
   var againBtn = document.getElementById("againBtn");
@@ -2253,13 +2303,6 @@
   drinkImg.src = "assets/drink_kohaku.png";
   updateHud();
 })();
-</script>
-<script>
-  if ("serviceWorker" in navigator) {
-    window.addEventListener("load", function(){
-      navigator.serviceWorker.register("sw.js").catch(function(){});
-    });
-  }
 </script>
 </body>
 </html>
