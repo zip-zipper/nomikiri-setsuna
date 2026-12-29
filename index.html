@@ -1010,14 +1010,14 @@
   // 勝利時「ちゃんちゃん♪1」/ 敗北時「ちゃんちゃん♪3」/
   // お手つき「水中で息を吐く1」(ブクッ。吐き戻しそうな顔に合わせた)。
   // エンディング: ノーマル「チリン」/ パーフェクト「きらきら輝く3」/
-  // ハードA(回収0個)「ゴゴゴゴ」/ ハードB(1〜4個)「教会の祈り」/
-  // ハードC(5個)「きらきら輝く2」+ 乾杯タップ「グラスを合わせる」。
+  // ハードA(回収0個)「教会の祈り」/ ハードB(1〜4個)「ティンパニロール」/
+  // ハードC(5個)「きらきら輝く2」+「乾杯！」表示タップ「グラスを合わせる」。
   // お手つき音とエンディング音は公開版(PWA)ではバイナリを
   // pushできないため、base64 data URIを入れた別ファイル
   // (se_foul.js / se_endings.js)が window.SE_*_SRC を定義し、
   // そちらを優先する(既存方式)。
   // 合図音が読み込み待ちで遅れないよう、起動時に取得・デコードしておく。
-  // gainは素材の音圧に合わせた調整値(ゴゴゴゴは持続音で大きいため抑えめ、
+  // gainは素材の音圧に合わせた調整値(ティンパニロールはBGM風に抑えめ、
   // チリンとグラスは減衰が速く小さいため少し大きめ)
   var SE_DEFS = {
     cutin:  {src:"assets/se_cutin.mp3",  gain:0.95},
@@ -1028,8 +1028,8 @@
     foul:   {src:(window.SE_FOUL_SRC || "assets/se_foul.mp3"), gain:0.8},
     endNormal:  {src:(window.SE_END_NORMAL_SRC  || "assets/se_end_normal.mp3"),  gain:1.05},
     endPerfect: {src:(window.SE_END_PERFECT_SRC || "assets/se_end_perfect.mp3"), gain:0.9},
-    endBad:     {src:(window.SE_END_BAD_SRC     || "assets/se_end_bad.mp3"),     gain:0.55},
-    endMid:     {src:(window.SE_END_MID_SRC     || "assets/se_end_mid.mp3"),     gain:0.8},
+    endBad:     {src:(window.SE_END_BAD_SRC     || "assets/se_end_bad.mp3"),     gain:0.8},
+    endMid:     {src:(window.SE_END_MID_SRC     || "assets/se_end_mid.mp3"),     gain:0.6},
     endGood:    {src:(window.SE_END_GOOD_SRC    || "assets/se_end_good.mp3"),    gain:0.85},
     cheers:     {src:(window.SE_CHEERS_SRC      || "assets/se_cheers.mp3"),      gain:1.1}
   };
@@ -1098,7 +1098,7 @@
     voice.gain.gain.linearRampToValueAtTime(0.0001, end);
     try{ voice.source.stop(end + 0.05); }catch(e){}
   }
-  // エンディング音は長い素材(ゴゴゴゴ約11秒・きらきら輝く2約14秒等)が
+  // エンディング音は長い素材(教会の祈り約7秒・きらきら輝く2約14秒等)が
   // あるため、再生中の音を保持して画面を離れるときにフェードアウトする。
   // 次のエンディング音を鳴らすときも前の音を止めて二重にしない
   var endingVoice = null;
@@ -1920,8 +1920,8 @@
       list.appendChild(li);
     });
     hardEndOv.classList.add("show");
-    // エンディング音は会話シーン開始時(全回収時は乾杯タップの
-    // グラス音も)に鳴らすので、カード表示では勝利音を重ねない
+    // エンディング音は会話シーン開始時(全回収時は「乾杯！」表示
+    // タップのグラス音も)に鳴らすので、カード表示では勝利音を重ねない
     if(recovered >= HARD_STAGES.length) hearts();
     updateHud();
   }
@@ -2119,14 +2119,13 @@
       if(wasReplaying) showRecords();
       else if(finishedKind === "bad" || finishedKind === "mid" || finishedKind === "good2") showHardEndingCard();
       else showClear();
-      // ハードCの最後の「乾杯！」表示後のタップでグラスを合わせる音。
-      // 遷移先(カード/記録画面)の表示後に鳴らすことで、
-      // 記録画面へ戻る際のエンディング音停止に巻き込まれない。
-      // きらきら輝く2は playEnding 側でフェードアウトして重ならない
-      if(finishedKind === "good2") playEnding("cheers");
     }else{
       showTalkLine();
       if(talkKind === "clear" && talkLines[talkIndex].who === "雪奈") hearts();
+      // ハードC:「ふふ…ありがと。雪歩ちゃん」のあとのタップで
+      // 「乾杯！」が出るタイミングにグラスを合わせる音を鳴らす。
+      // きらきら輝く2は playEnding 側でフェードアウトして重ならない
+      if(talkKind === "good2" && talkLines[talkIndex].text === "乾杯！") playEnding("cheers");
     }
   }
 
