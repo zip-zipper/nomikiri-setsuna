@@ -295,6 +295,17 @@
   }
   #title.custom #pressStartText{display:block}
   @keyframes pressTextBlink{0%,100%{opacity:.25}50%{opacity:1}}
+  /* エンディング画像にはロゴが無いので、タイトルロゴ素材を
+     上部中央に重ねる。通常タイトルは元々ロゴ入りなので出さない。
+     幅は横長画面で画面幅の約半分(通常タイトルのロゴ比率に寄せる)、
+     縦長画面では大きめに見せる。
+     タップは素通しし、記録ボタン等の下(z-index:1)に置く */
+  #titleLogo{
+    position:absolute;left:50%;top:2.5cqh;transform:translateX(-50%);z-index:1;
+    display:none;width:min(70cqw,92.4cqh);height:auto;pointer-events:none;
+    filter:drop-shadow(0 .8cqh 1cqh rgba(43,23,16,.45));
+  }
+  #title.custom #titleLogo{display:block}
   /* 画像内、下部中央バナーの PRESS START(横36〜62%・縦87〜93%)に
      重ねる点滅グロー。screen合成で文字自体が明滅して見える */
   #pressGlow{
@@ -758,6 +769,7 @@
   <div class="overlay show" id="title" role="button" aria-label="タップしてあそびかたを表示">
     <img id="titleImgBlur" src="assets/title_v3.jpg" alt="" aria-hidden="true">
     <img id="titleImg" src="assets/title_v3.jpg" alt="雪奈呑み切り！ 〜私まだまだ呑めますよ？〜 PRESS START">
+    <img id="titleLogo" alt="" aria-hidden="true">
     <div id="titleGlow"></div>
     <div id="pressGlow"></div>
     <div id="pressStartText" aria-hidden="true">PRESS START</div>
@@ -852,6 +864,7 @@
 <script src="hard_ending_bad.js"></script>
 <script src="hard_ending_mid.js"></script>
 <script src="hard_ending_good.js"></script>
+<script src="title_logo.js"></script>
 <script>
 (function(){
   "use strict";
@@ -935,6 +948,11 @@
   var titleImgBlur = document.getElementById("titleImgBlur");
   var recordsBtn = document.getElementById("recordsBtn");
   var titleCycleBtn = document.getElementById("titleCycleBtn");
+  // タイトルロゴ素材。エンディング画像をタイトルにしているときだけ
+  // 上部中央に重ねる(CSSの #title.custom #titleLogo)。
+  // 公開版では title_logo.js の base64 を優先する(既存方式)
+  var titleLogo = document.getElementById("titleLogo");
+  titleLogo.src = window.TITLE_LOGO_SRC || "assets/title_logo.png";
   var recordsOv = document.getElementById("records");
   var hardEndOv = document.getElementById("hardEnd");
   var howtoIntro = document.getElementById("howtoIntro");
